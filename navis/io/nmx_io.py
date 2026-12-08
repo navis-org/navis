@@ -115,7 +115,7 @@ class NMLReader(base.BaseReader):
             if thing.get("name"):
                 tree_props["name"] = thing.get("name")
             if thing.get("id") is not None:
-                tree_props["id"] = int(thing.get("id"))
+                tree_props["id"] = thing.get("id")
             props = {**base_props, **tree_props}
             if thing.get("groupId"):
                 props["group_id"] = thing.get("groupId")
