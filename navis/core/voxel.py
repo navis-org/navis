@@ -344,8 +344,8 @@ class Voxels(BaseNeuron):
         >>> import navis
         >>> n = navis.example_neurons(1, kind='mesh')
         >>> vx = navis.voxelize(n, pitch='2 microns')
-        >>> vx.surface_area  # doctest: +SKIP
-        <Quantity(21776.0, 'micrometer ** 2')>
+        >>> print(vx.surface_area)  # doctest: +SKIP
+        21776.0 micrometer ** 2
 
         """
         area = sparsecubes.measure.surface_area(self.voxels, spacing=self.units_xyz.magnitude)
@@ -633,10 +633,10 @@ class Voxels(BaseNeuron):
         >>> import navis
         >>> n = navis.example_neurons(1, kind='mesh')
         >>> vx = navis.voxelize(n, pitch='1 micron')
-        >>> vx.units
-        <Quantity(1000.0, 'nanometer')>
-        >>> vx.convert_units('um').units
-        <Quantity(1.0, 'micrometer')>
+        >>> print(vx.units)
+        1000.0 nanometer
+        >>> print(vx.convert_units('um').units)
+        1.0 micrometer
 
         """
         n = self if inplace else self.copy()

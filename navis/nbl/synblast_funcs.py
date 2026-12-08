@@ -300,8 +300,8 @@ def synblast(query: Union['BaseNeuron', 'NeuronList'],
     --------
     >>> import navis
     >>> nl = navis.example_neurons(n=5)
-    >>> nl.units
-    <Quantity([8 8 8 8 8], 'nanometer')>
+    >>> print(nl.units)
+    [8 8 8 8 8] nanometer
     >>> # Convert to microns
     >>> nl_um = nl * (8 / 1000)
     >>> # Run type-agnostic SyNBLAST

@@ -1575,13 +1575,13 @@ class BaseNeuron(UnitObject):
         --------
         >>> import navis
         >>> n = navis.example_neurons(1)
-        >>> n.units
-        <Quantity(8, 'nanometer')>
+        >>> print(n.units)
+        8 nanometer
         >>> n.cable_length
         266476.8
         >>> n2 = n.convert_units('um')
-        >>> n2.units
-        <Quantity(1.0, 'micrometer')>
+        >>> print(n2.units)
+        1.0 micrometer
         >>> n2.cable_length
         2131.8
 
