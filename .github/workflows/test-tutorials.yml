@@ -13,8 +13,9 @@ jobs:
     timeout-minutes: 60
     # "core" runs the deterministic tutorials and is required. "remote" runs
     # only the tutorials under docs/examples/4_remote, which pull from
-    # third-party services (neuPrint, CAVE/MICrONS, InsectBrainDB, BIL, ...);
-    # those are allowed to fail so a server outage doesn't turn CI red.
+    # third-party services (neuPrint, CAVE/MICrONS, InsectBrainDB, BIL, ...),
+    # plus any listed in TEMP_REMOTE in tests/test_tutorials.py; those are
+    # allowed to fail so a server outage doesn't turn CI red.
     name: tutorials-${{ matrix.name }}
     continue-on-error: ${{ matrix.allow_failure }}
     strategy:
@@ -24,10 +25,12 @@ jobs:
           - name: core
             args: ""
             skip_remote: "1"
+            only_remote: ""
             allow_failure: false
           - name: remote
-            args: "docs/examples/4_remote"
+            args: ""
             skip_remote: ""
+            only_remote: "1"
             allow_failure: true
 
     steps:
@@ -90,6 +93,7 @@ jobs:
         QT_QPA_PLATFORM: offscreen
         MPLBACKEND: agg
         NAVIS_SKIP_REMOTE: ${{ matrix.skip_remote }}
+        NAVIS_ONLY_REMOTE: ${{ matrix.only_remote }}
         # Unquoted below, so that the empty "core" case passes no argument at all.
         TUTORIAL_ARGS: ${{ matrix.args }}
       run: |

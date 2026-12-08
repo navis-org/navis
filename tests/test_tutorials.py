@@ -41,6 +41,19 @@ TO_SKIP = [
 # transient failures that are outside our control.
 REMOTE_SUBDIR = "4_remote"
 
+# TEMPORARY: tutorials outside `4_remote` that belong in the core job but rely on a
+# service that is currently down. Listed here they run in the (allowed-to-fail)
+# remote job instead. Remove each entry as soon as its service is back up.
+TEMP_REMOTE = [
+    # Brain Image Library: offline since ~2026-11-21 for a data center move
+    "tutorial_plotting_ex_00_cortex.py",
+    "tutorial_morpho_01_analyze.py",
+]
+
+
+def _is_remote(file):
+    return REMOTE_SUBDIR in file.parts or file.name in TEMP_REMOTE
+
 
 def _collect_files(args):
     """Collect the tutorial files to execute.
@@ -52,7 +65,8 @@ def _collect_files(args):
     `docs/examples`.
 
     Set `NAVIS_SKIP_REMOTE=1` to skip everything under the `4_remote`
-    subdirectory (used by the required, non-remote CI job).
+    subdirectory plus anything in `TEMP_REMOTE` (used by the required core
+    CI job), or `NAVIS_ONLY_REMOTE=1` to run just those (the remote CI job).
     """
     default_path = Path(__file__).parent.parent / "docs/examples"
 
@@ -73,7 +87,9 @@ def _collect_files(args):
         files = list(default_path.rglob("*.py"))
 
     if os.environ.get("NAVIS_SKIP_REMOTE"):
-        files = [f for f in files if REMOTE_SUBDIR not in f.parts]
+        files = [f for f in files if not _is_remote(f)]
+    elif os.environ.get("NAVIS_ONLY_REMOTE"):
+        files = [f for f in files if _is_remote(f)]
 
     return files
 
