@@ -2741,13 +2741,13 @@
 <span class="sd">        --------</span>
 <span class="sd">        &gt;&gt;&gt; import navis</span>
 <span class="sd">        &gt;&gt;&gt; n = navis.example_neurons(1)</span>
-<span class="sd">        &gt;&gt;&gt; n.units</span>
-<span class="sd">        &lt;Quantity(8, 'nanometer')&gt;</span>
+<span class="sd">        &gt;&gt;&gt; print(n.units)</span>
+<span class="sd">        8 nanometer</span>
 <span class="sd">        &gt;&gt;&gt; n.cable_length</span>
 <span class="sd">        266476.8</span>
 <span class="sd">        &gt;&gt;&gt; n2 = n.convert_units('um')</span>
-<span class="sd">        &gt;&gt;&gt; n2.units</span>
-<span class="sd">        &lt;Quantity(1.0, 'micrometer')&gt;</span>
+<span class="sd">        &gt;&gt;&gt; print(n2.units)</span>
+<span class="sd">        1.0 micrometer</span>
 <span class="sd">        &gt;&gt;&gt; n2.cable_length</span>
 <span class="sd">        2131.8</span>
 
@@ -3594,13 +3594,13 @@
     copy.
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code> bool</code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code>False</code> </span> </p> </td> </tr> </tbody> </table> <p><span class="doc-section-title">Examples:</span></p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">n</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">n</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity(8, 'nanometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">n</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">8 nanometer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">n</span><span class="o">.</span><span class="n">cable_length</span>
 <span class="go">266476.8</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">n2</span> <span class="o">=</span> <span class="n">n</span><span class="o">.</span><span class="n">convert_units</span><span class="p">(</span><span class="s1">'um'</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">n2</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity(1.0, 'micrometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">n2</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">1.0 micrometer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">n2</span><span class="o">.</span><span class="n">cable_length</span>
 <span class="go">2131.8</span>
 </code></pre></div> <details class="mkdocstrings-source"> <summary>Source code in <code>navis/core/base.py</code></summary> <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">1558</span>
@@ -3680,13 +3680,13 @@
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; import navis</span>
 <span class="sd">    &gt;&gt;&gt; n = navis.example_neurons(1)</span>
-<span class="sd">    &gt;&gt;&gt; n.units</span>
-<span class="sd">    &lt;Quantity(8, 'nanometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(n.units)</span>
+<span class="sd">    8 nanometer</span>
 <span class="sd">    &gt;&gt;&gt; n.cable_length</span>
 <span class="sd">    266476.8</span>
 <span class="sd">    &gt;&gt;&gt; n2 = n.convert_units('um')</span>
-<span class="sd">    &gt;&gt;&gt; n2.units</span>
-<span class="sd">    &lt;Quantity(1.0, 'micrometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(n2.units)</span>
+<span class="sd">    1.0 micrometer</span>
 <span class="sd">    &gt;&gt;&gt; n2.cable_length</span>
 <span class="sd">    2131.8</span>
 
@@ -23419,8 +23419,8 @@ See `help(navis.plot3d)` for a list of keywords.
 <span class="sd">        &gt;&gt;&gt; import navis</span>
 <span class="sd">        &gt;&gt;&gt; n = navis.example_neurons(1, kind='mesh')</span>
 <span class="sd">        &gt;&gt;&gt; vx = navis.voxelize(n, pitch='2 microns')</span>
-<span class="sd">        &gt;&gt;&gt; vx.surface_area  # doctest: +SKIP</span>
-<span class="sd">        &lt;Quantity(21776.0, 'micrometer ** 2')&gt;</span>
+<span class="sd">        &gt;&gt;&gt; print(vx.surface_area)  # doctest: +SKIP</span>
+<span class="sd">        21776.0 micrometer ** 2</span>
 
 <span class="sd">        """</span>
         <span class="n">area</span> <span class="o">=</span> <span class="n">sparsecubes</span><span class="o">.</span><span class="n">measure</span><span class="o">.</span><span class="n">surface_area</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">voxels</span><span class="p">,</span> <span class="n">spacing</span><span class="o">=</span><span class="bp">self</span><span class="o">.</span><span class="n">units_xyz</span><span class="o">.</span><span class="n">magnitude</span><span class="p">)</span>
@@ -23708,10 +23708,10 @@ See `help(navis.plot3d)` for a list of keywords.
 <span class="sd">        &gt;&gt;&gt; import navis</span>
 <span class="sd">        &gt;&gt;&gt; n = navis.example_neurons(1, kind='mesh')</span>
 <span class="sd">        &gt;&gt;&gt; vx = navis.voxelize(n, pitch='1 micron')</span>
-<span class="sd">        &gt;&gt;&gt; vx.units</span>
-<span class="sd">        &lt;Quantity(1000.0, 'nanometer')&gt;</span>
-<span class="sd">        &gt;&gt;&gt; vx.convert_units('um').units</span>
-<span class="sd">        &lt;Quantity(1.0, 'micrometer')&gt;</span>
+<span class="sd">        &gt;&gt;&gt; print(vx.units)</span>
+<span class="sd">        1000.0 nanometer</span>
+<span class="sd">        &gt;&gt;&gt; print(vx.convert_units('um').units)</span>
+<span class="sd">        1.0 micrometer</span>
 
 <span class="sd">        """</span>
         <span class="n">n</span> <span class="o">=</span> <span class="bp">self</span> <span class="k">if</span> <span class="n">inplace</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -24574,8 +24574,8 @@ See `help(navis.plot3d)` for a list of keywords.
 </code></pre></div></td></tr></tbody></table></div> </details> <div class="doc doc-children"> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.bbox" class="doc doc-heading"> <code class="highlight language-python"><span class="n">bbox</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.bbox" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Bounding box (includes connectors) in units.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.centroid" class="doc doc-heading"> <code class="highlight language-python"><span class="n">centroid</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.centroid" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Centre of mass of the neuron, in units (i.e. including the offset).</p> <p>Note this is the centroid of the <em>occupied voxels</em> - it is not weighted by their values.</p> <p>Requires sparse-cubes &gt;= 0.4.0.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.density" class="doc doc-heading"> <code class="highlight language-python"><span class="n">density</span><span class="p">:</span> <span class="nb">float</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.density" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Fraction of filled voxels.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.dtype" class="doc doc-heading"> <code class="highlight language-python"><span class="n">dtype</span><span class="p">:</span> <span class="nb">type</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.dtype" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Data type of voxel values.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.grid" class="doc doc-heading"> <code class="highlight language-python"><span class="n">grid</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> <small class="doc doc-label doc-label-writable"><code>writable</code></small> </span> <a href="#navis.Voxels.grid" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Voxel grid representation.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.grid_nbytes" class="doc doc-heading"> <code class="highlight language-python"><span class="n">grid_nbytes</span><span class="p">:</span> <span class="nb">int</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.grid_nbytes" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Size of the dense voxel grid in bytes.</p> <p>For voxel-backed neurons this is the size the grid <em>would</em> have if materialized - which, because the shape is derived from the voxel coordinates, can be orders of magnitude larger than the neuron's actual memory footprint. Use this to check before touching <code>.grid</code>.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.nnz" class="doc doc-heading"> <code class="highlight language-python"><span class="n">nnz</span><span class="p">:</span> <span class="nb">int</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.nnz" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Number of non-zero voxels.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.offset" class="doc doc-heading"> <code class="highlight language-python"><span class="n">offset</span><span class="p">:</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> <small class="doc doc-label doc-label-writable"><code>writable</code></small> </span> <a href="#navis.Voxels.offset" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Offset in units (not voxels), i.e. the position of voxel (0, 0, 0).</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.shape" class="doc doc-heading"> <code class="highlight language-python"><span class="n">shape</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.shape" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Shape of voxel grid.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.surface_area" class="doc doc-heading"> <code class="highlight language-python"><span class="n">surface_area</span><span class="p">:</span> <span class="nb">float</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.surface_area" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Area of the neuron's exposed (blocky, staircase) surface.</p> <p>This is the area of the voxel faces that border the background, so it follows the voxel grid rather than a smoothed surface - meshing the neuron first and taking <code>Mesh.area</code> will give you a somewhat smaller number.</p> <p>Requires sparse-cubes &gt;= 0.4.0.</p> <p><span class="doc-section-title">Examples:</span></p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">n</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s1">'mesh'</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">vx</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">voxelize</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">pitch</span><span class="o">=</span><span class="s1">'2 microns'</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">vx</span><span class="o">.</span><span class="n">surface_area</span>
-<span class="go">&lt;Quantity(21776.0, 'micrometer ** 2')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">vx</span><span class="o">.</span><span class="n">surface_area</span><span class="p">)</span>
+<span class="go">21776.0 micrometer ** 2</span>
 </code></pre></div> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.type" class="doc doc-heading"> <code class="highlight language-python"><span class="nb">type</span><span class="p">:</span> <span class="nb">str</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.type" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Neuron type.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.values" class="doc doc-heading"> <code class="highlight language-python"><span class="n">values</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> <small class="doc doc-label doc-label-writable"><code>writable</code></small> </span> <a href="#navis.Voxels.values" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Values for each voxel (can be None).</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.volume" class="doc doc-heading"> <code class="highlight language-python"><span class="n">volume</span><span class="p">:</span> <span class="nb">float</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.volume" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Volume of neuron: number of filled voxels times a voxel's volume.</p> <p>Note this is <em>not</em> wrapped in <code>add_units</code>: the arithmetic below already produces a <code>pint</code> Quantity, so decorating it would apply the units a second time and report a volume in e.g. micrometer**6.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.voxels" class="doc doc-heading"> <code class="highlight language-python"><span class="n">voxels</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> <small class="doc doc-label doc-label-writable"><code>writable</code></small> </span> <a href="#navis.Voxels.voxels" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Voxels making up the neuron.</p> </div> </div> <div class="doc doc-object doc-attribute"> <h3 id="navis.Voxels.voxels_nbytes" class="doc doc-heading"> <code class="highlight language-python"><span class="n">voxels_nbytes</span><span class="p">:</span> <span class="nb">int</span></code> <span class="doc doc-labels"> <small class="doc doc-label doc-label-property"><code>property</code></small> </span> <a href="#navis.Voxels.voxels_nbytes" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Size of the sparse voxel representation in bytes.</p> <p>For grid-backed neurons this is the size the voxels <em>would</em> have if materialized. Compare against <code>.grid_nbytes</code> to see which representation is the more compact one for this neuron.</p> </div> </div> <div class="doc doc-object doc-function"> <h3 id="navis.Voxels.__init__" class="doc doc-heading"> <code class="highlight language-python"><span class="fm">__init__</span></code> <a href="#navis.Voxels.__init__" class="headerlink" title="Permanent link">#</a></h3> <div class="doc doc-contents "> <p>Initialize Voxel Neuron.</p> <details class="mkdocstrings-source"> <summary>Source code in <code>navis/core/voxel.py</code></summary> <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">115</span>
 <span class="normal">116</span>
 <span class="normal">117</span>
@@ -24769,10 +24769,10 @@ See `help(navis.plot3d)` for a list of keywords.
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code> bool</code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code>False</code> </span> </p> </td> </tr> </tbody> </table> <p><span class="doc-section-title">Examples:</span></p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">n</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="n">kind</span><span class="o">=</span><span class="s1">'mesh'</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">vx</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">voxelize</span><span class="p">(</span><span class="n">n</span><span class="p">,</span> <span class="n">pitch</span><span class="o">=</span><span class="s1">'1 micron'</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">vx</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity(1000.0, 'nanometer')&gt;</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">vx</span><span class="o">.</span><span class="n">convert_units</span><span class="p">(</span><span class="s1">'um'</span><span class="p">)</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity(1.0, 'micrometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">vx</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">1000.0 nanometer</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">vx</span><span class="o">.</span><span class="n">convert_units</span><span class="p">(</span><span class="s1">'um'</span><span class="p">)</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">1.0 micrometer</span>
 </code></pre></div> <details class="mkdocstrings-source"> <summary>Source code in <code>navis/core/voxel.py</code></summary> <div class="highlight"><table class="highlighttable"><tbody><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal">610</span>
 <span class="normal">611</span>
 <span class="normal">612</span>
@@ -24841,10 +24841,10 @@ See `help(navis.plot3d)` for a list of keywords.
 <span class="sd">    &gt;&gt;&gt; import navis</span>
 <span class="sd">    &gt;&gt;&gt; n = navis.example_neurons(1, kind='mesh')</span>
 <span class="sd">    &gt;&gt;&gt; vx = navis.voxelize(n, pitch='1 micron')</span>
-<span class="sd">    &gt;&gt;&gt; vx.units</span>
-<span class="sd">    &lt;Quantity(1000.0, 'nanometer')&gt;</span>
-<span class="sd">    &gt;&gt;&gt; vx.convert_units('um').units</span>
-<span class="sd">    &lt;Quantity(1.0, 'micrometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(vx.units)</span>
+<span class="sd">    1000.0 nanometer</span>
+<span class="sd">    &gt;&gt;&gt; print(vx.convert_units('um').units)</span>
+<span class="sd">    1.0 micrometer</span>
 
 <span class="sd">    """</span>
     <span class="n">n</span> <span class="o">=</span> <span class="bp">self</span> <span class="k">if</span> <span class="n">inplace</span> <span class="k">else</span> <span class="bp">self</span><span class="o">.</span><span class="n">copy</span><span class="p">()</span>
@@ -39376,8 +39376,8 @@ large sets of nodes it might be more efficient to use
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code> str</code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code>None</code> </span> </p> </td> </tr> <tr class="doc-section-item"> <td> <code>smat_kwargs</code> </td> <td class="doc-param-details"> <div class="doc-md-description"> <div class="highlight"><pre><span></span><code>        functions.
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Optional&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Optional">Optional</a>[<a class="autorefs autorefs-external" title="&lt;code&gt;typing.Dict&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Dict">Dict</a>]</code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a>()</code> </span> </p> </td> </tr> </tbody> </table> <table> <thead> <tr> <th><span class="doc-section-title">RETURNS</span></th> <th><span>DESCRIPTION</span></th> </tr> </thead> <tbody> <tr class="doc-section-item"> <td> <code>scores</code> </td> <td class="doc-returns-details"> <div class="doc-md-description"> <p>Matrix with NBLAST scores. Rows are query neurons, columns are targets. The order is the same as in <code>query</code>/<code>target</code> and the labels are based on the neurons' <code>.id</code> property.</p> </div> <p> <span class="doc-returns-annotation"> <b>TYPE:</b> <code>pandas.DataFrame</code> </span> </p> </td> </tr> </tbody> </table> <details class="references" open=""> <summary>References</summary> <p>Costa M, Manton JD, Ostrovsky AD, Prohaska S, Jefferis GS. NBLAST: Rapid, Sensitive Comparison of Neuronal Structure and Construction of Neuron Family Databases. Neuron. 2016 Jul 20;91(2):293-311. doi: 10.1016/j.neuron.2016.06.012.</p> </details> <p><span class="doc-section-title">Examples:</span></p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">nl</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">[8 8 8 8 8] nanometer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Convert to microns</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl_um</span> <span class="o">=</span> <span class="n">nl</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Convert to dotprops</span>
@@ -39675,8 +39675,8 @@ large sets of nodes it might be more efficient to use
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; import navis</span>
 <span class="sd">    &gt;&gt;&gt; nl = navis.example_neurons(n=5)</span>
-<span class="sd">    &gt;&gt;&gt; nl.units</span>
-<span class="sd">    &lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(nl.units)</span>
+<span class="sd">    [8 8 8 8 8] nanometer</span>
 <span class="sd">    &gt;&gt;&gt; # Convert to microns</span>
 <span class="sd">    &gt;&gt;&gt; nl_um = nl * (8 / 1000)</span>
 <span class="sd">    &gt;&gt;&gt; # Convert to dotprops</span>
@@ -39807,8 +39807,8 @@ large sets of nodes it might be more efficient to use
         already dotprops.
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a></code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a>()</code> </span> </p> </td> </tr> </tbody> </table> <table> <thead> <tr> <th><span class="doc-section-title">RETURNS</span></th> <th><span>DESCRIPTION</span></th> </tr> </thead> <tbody> <tr class="doc-section-item"> <td> <code>scores</code> </td> <td class="doc-returns-details"> <div class="doc-md-description"> <p>Matrix with NBLAST scores. Rows are query neurons, columns are targets. The order is the same as in <code>query</code>/<code>target</code> and the labels are based on the neurons' <code>.id</code> property. Important to note that even when <code>q == t</code> and with <code>scores=mean</code> the matrix will not be symmetrical because we run separate alignments for the forward and the reverse comparisons.</p> </div> <p> <span class="doc-returns-annotation"> <b>TYPE:</b> <code>pandas.DataFrame</code> </span> </p> </td> </tr> </tbody> </table> <details class="references" open=""> <summary>References</summary> <p>Costa M, Manton JD, Ostrovsky AD, Prohaska S, Jefferis GS. NBLAST: Rapid, Sensitive Comparison of Neuronal Structure and Construction of Neuron Family Databases. Neuron. 2016 Jul 20;91(2):293-311. doi: 10.1016/j.neuron.2016.06.012.</p> </details> <p><span class="doc-section-title">Examples:</span></p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">nl</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">[8 8 8 8 8] nanometer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Convert to microns</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl_um</span> <span class="o">=</span> <span class="n">nl</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Run the align nblast</span>
@@ -40255,8 +40255,8 @@ large sets of nodes it might be more efficient to use
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; import navis</span>
 <span class="sd">    &gt;&gt;&gt; nl = navis.example_neurons(n=5)</span>
-<span class="sd">    &gt;&gt;&gt; nl.units</span>
-<span class="sd">    &lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(nl.units)</span>
+<span class="sd">    [8 8 8 8 8] nanometer</span>
 <span class="sd">    &gt;&gt;&gt; # Convert to microns</span>
 <span class="sd">    &gt;&gt;&gt; nl_um = nl * (8 / 1000)</span>
 <span class="sd">    &gt;&gt;&gt; # Run the align nblast</span>
@@ -40449,8 +40449,8 @@ large sets of nodes it might be more efficient to use
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code> str</code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code>None</code> </span> </p> </td> </tr> <tr class="doc-section-item"> <td> <code>smat_kwargs</code> </td> <td class="doc-param-details"> <div class="doc-md-description"> <div class="highlight"><pre><span></span><code>        functions.
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code><a class="autorefs autorefs-external" title="&lt;code&gt;typing.Optional&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Optional">Optional</a>[<a class="autorefs autorefs-external" title="&lt;code&gt;typing.Dict&lt;/code&gt;" href="https://docs.python.org/3/library/typing.html#typing.Dict">Dict</a>]</code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code><a class="autorefs autorefs-external" href="https://docs.python.org/3/builtins/stdtypes.html#dict">dict</a>()</code> </span> </p> </td> </tr> </tbody> </table> <table> <thead> <tr> <th><span class="doc-section-title">RETURNS</span></th> <th><span>DESCRIPTION</span></th> </tr> </thead> <tbody> <tr class="doc-section-item"> <td> <code>scores</code> </td> <td class="doc-returns-details"> <div class="doc-md-description"> <p>Matrix with NBLAST scores. Rows are query neurons, columns are targets. The order is the same as in <code>x</code> and the labels are based on the neurons' <code>.id</code> property.</p> </div> <p> <span class="doc-returns-annotation"> <b>TYPE:</b> <code>pandas.DataFrame</code> </span> </p> </td> </tr> </tbody> </table> <details class="references" open=""> <summary>References</summary> <p>Costa M, Manton JD, Ostrovsky AD, Prohaska S, Jefferis GS. NBLAST: Rapid, Sensitive Comparison of Neuronal Structure and Construction of Neuron Family Databases. Neuron. 2016 Jul 20;91(2):293-311. doi: 10.1016/j.neuron.2016.06.012.</p> </details> <p><span class="doc-section-title">Examples:</span></p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">nl</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">[8 8 8 8 8] nanometer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Convert to microns</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl_um</span> <span class="o">=</span> <span class="n">nl</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Make dotprops</span>
@@ -40690,8 +40690,8 @@ large sets of nodes it might be more efficient to use
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; import navis</span>
 <span class="sd">    &gt;&gt;&gt; nl = navis.example_neurons(n=5)</span>
-<span class="sd">    &gt;&gt;&gt; nl.units</span>
-<span class="sd">    &lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(nl.units)</span>
+<span class="sd">    [8 8 8 8 8] nanometer</span>
 <span class="sd">    &gt;&gt;&gt; # Convert to microns</span>
 <span class="sd">    &gt;&gt;&gt; nl_um = nl * (8 / 1000)</span>
 <span class="sd">    &gt;&gt;&gt; # Make dotprops</span>
@@ -41296,8 +41296,8 @@ large sets of nodes it might be more efficient to use
         the request.
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code> str</code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code>None</code> </span> </p> </td> </tr> </tbody> </table> <table> <thead> <tr> <th><span class="doc-section-title">RETURNS</span></th> <th><span>DESCRIPTION</span></th> </tr> </thead> <tbody> <tr class="doc-section-item"> <td> <code>scores</code> </td> <td class="doc-returns-details"> <div class="doc-md-description"> <p>Matrix with NBLAST scores. Rows are query neurons, columns are targets. The order is the same as in <code>query</code>/<code>target</code> and the labels are based on the neurons' <code>.id</code> property.</p> </div> <p> <span class="doc-returns-annotation"> <b>TYPE:</b> <code>pandas.DataFrame</code> </span> </p> </td> </tr> <tr class="doc-section-item"> <td> <code>mask</code> </td> <td class="doc-returns-details"> <div class="doc-md-description"> <p>Only if <code>return_mask=True</code>: a boolean mask with same shape as <code>scores</code> that shows which scores are based on a full NBLAST and which ones only on the pre-NBLAST.</p> </div> <p> <span class="doc-returns-annotation"> <b>TYPE:</b> <code><a class="autorefs autorefs-external" title="&lt;code&gt;numpy&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/index.html#module-numpy">np</a>.<a class="autorefs autorefs-external" title="&lt;code&gt;numpy.ndarray&lt;/code&gt;" href="https://numpy.org/doc/stable/reference/generated/numpy.ndarray.html#numpy.ndarray">ndarray</a></code> </span> </p> </td> </tr> </tbody> </table> <details class="references" open=""> <summary>References</summary> <p>Costa M, Manton JD, Ostrovsky AD, Prohaska S, Jefferis GS. NBLAST: Rapid, Sensitive Comparison of Neuronal Structure and Construction of Neuron Family Databases. Neuron. 2016 Jul 20;91(2):293-311. doi: 10.1016/j.neuron.2016.06.012.</p> </details> <p><span class="doc-section-title">Examples:</span></p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">nl</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">[8 8 8 8 8] nanometer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Convert to microns</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl_um</span> <span class="o">=</span> <span class="n">nl</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Convert to dotprops</span>
@@ -41641,8 +41641,8 @@ large sets of nodes it might be more efficient to use
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; import navis</span>
 <span class="sd">    &gt;&gt;&gt; nl = navis.example_neurons(n=5)</span>
-<span class="sd">    &gt;&gt;&gt; nl.units</span>
-<span class="sd">    &lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(nl.units)</span>
+<span class="sd">    [8 8 8 8 8] nanometer</span>
 <span class="sd">    &gt;&gt;&gt; # Convert to microns</span>
 <span class="sd">    &gt;&gt;&gt; nl_um = nl * (8 / 1000)</span>
 <span class="sd">    &gt;&gt;&gt; # Convert to dotprops</span>
@@ -49911,8 +49911,8 @@ large sets of nodes it might be more efficient to use
 </code></pre></div> <p>Prune using units</p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">n</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="mi">1</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Example neurons are in 8x8x8nm units...</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">n</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity(8, 'nanometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">n</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">8 nanometer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># ... therefore we can use units for `min_length`</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">n_pr</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">prune_twigs</span><span class="p">(</span><span class="n">n</span><span class="p">,</span>
 <span class="gp">... </span>                         <span class="n">min_length</span><span class="o">=</span><span class="s1">'5 microns'</span><span class="p">,</span>
@@ -50097,8 +50097,8 @@ large sets of nodes it might be more efficient to use
 <span class="sd">    &gt;&gt;&gt; import navis</span>
 <span class="sd">    &gt;&gt;&gt; n = navis.example_neurons(1)</span>
 <span class="sd">    &gt;&gt;&gt; # Example neurons are in 8x8x8nm units...</span>
-<span class="sd">    &gt;&gt;&gt; n.units</span>
-<span class="sd">    &lt;Quantity(8, 'nanometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(n.units)</span>
+<span class="sd">    8 nanometer</span>
 <span class="sd">    &gt;&gt;&gt; # ... therefore we can use units for `min_length`</span>
 <span class="sd">    &gt;&gt;&gt; n_pr = navis.prune_twigs(n,</span>
 <span class="sd">    ...                          min_length='5 microns',</span>
@@ -62292,8 +62292,8 @@ large sets of nodes it might be more efficient to use
         name (e.g. "builtin" or "fastcore") to force a backend here.
 </code></pre></div> </div> <p> <span class="doc-param-annotation"> <b>TYPE:</b> <code> str</code> </span> <span class="doc-param-default"> <b>DEFAULT:</b> <code>None</code> </span> </p> </td> </tr> </tbody> </table> <table> <thead> <tr> <th><span class="doc-section-title">RETURNS</span></th> <th><span>DESCRIPTION</span></th> </tr> </thead> <tbody> <tr class="doc-section-item"> <td> <code>scores</code> </td> <td class="doc-returns-details"> <div class="doc-md-description"> <p>Matrix with SynBLAST scores. Rows are query neurons, columns are targets.</p> </div> <p> <span class="doc-returns-annotation"> <b>TYPE:</b> <code>pandas.DataFrame</code> </span> </p> </td> </tr> </tbody> </table> <p><span class="doc-section-title">Examples:</span></p> <div class="highlight"><pre><span></span><code><span class="gp">&gt;&gt;&gt; </span><span class="kn">import</span><span class="w"> </span><span class="nn">navis</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span> <span class="o">=</span> <span class="n">navis</span><span class="o">.</span><span class="n">example_neurons</span><span class="p">(</span><span class="n">n</span><span class="o">=</span><span class="mi">5</span><span class="p">)</span>
-<span class="gp">&gt;&gt;&gt; </span><span class="n">nl</span><span class="o">.</span><span class="n">units</span>
-<span class="go">&lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="gp">&gt;&gt;&gt; </span><span class="nb">print</span><span class="p">(</span><span class="n">nl</span><span class="o">.</span><span class="n">units</span><span class="p">)</span>
+<span class="go">[8 8 8 8 8] nanometer</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Convert to microns</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="n">nl_um</span> <span class="o">=</span> <span class="n">nl</span> <span class="o">*</span> <span class="p">(</span><span class="mi">8</span> <span class="o">/</span> <span class="mi">1000</span><span class="p">)</span>
 <span class="gp">&gt;&gt;&gt; </span><span class="c1"># Run type-agnostic SyNBLAST</span>
@@ -62503,8 +62503,8 @@ large sets of nodes it might be more efficient to use
 <span class="sd">    --------</span>
 <span class="sd">    &gt;&gt;&gt; import navis</span>
 <span class="sd">    &gt;&gt;&gt; nl = navis.example_neurons(n=5)</span>
-<span class="sd">    &gt;&gt;&gt; nl.units</span>
-<span class="sd">    &lt;Quantity([8 8 8 8 8], 'nanometer')&gt;</span>
+<span class="sd">    &gt;&gt;&gt; print(nl.units)</span>
+<span class="sd">    [8 8 8 8 8] nanometer</span>
 <span class="sd">    &gt;&gt;&gt; # Convert to microns</span>
 <span class="sd">    &gt;&gt;&gt; nl_um = nl * (8 / 1000)</span>
 <span class="sd">    &gt;&gt;&gt; # Run type-agnostic SyNBLAST</span>

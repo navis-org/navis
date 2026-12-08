@@ -2540,8 +2540,8 @@ Prune using units
 >>> import navis
 >>> n = navis.example_neurons(1)
 >>> # Example neurons are in 8x8x8nm units...
->>> n.units
-<Quantity(8, 'nanometer')>
+>>> print(n.units)
+8 nanometer
 >>> # ... therefore we can use units for `min_length`
 >>> n_pr = navis.prune_twigs(n,
 ...                          min_length='5 microns',
@@ -4185,8 +4185,8 @@ Examples
 --------
 >>> import navis
 >>> nl = navis.example_neurons(n=5)
->>> nl.units
-<Quantity([8 8 8 8 8], 'nanometer')>
+>>> print(nl.units)
+[8 8 8 8 8] nanometer
 >>> # Convert to microns
 >>> nl_um = nl * (8 / 1000)
 >>> # Convert to dotprops
@@ -4321,8 +4321,8 @@ Examples
 --------
 >>> import navis
 >>> nl = navis.example_neurons(n=5)
->>> nl.units
-<Quantity([8 8 8 8 8], 'nanometer')>
+>>> print(nl.units)
+[8 8 8 8 8] nanometer
 >>> # Convert to microns
 >>> nl_um = nl * (8 / 1000)
 >>> # Convert to dotprops
@@ -4427,8 +4427,8 @@ Examples
 --------
 >>> import navis
 >>> nl = navis.example_neurons(n=5)
->>> nl.units
-<Quantity([8 8 8 8 8], 'nanometer')>
+>>> print(nl.units)
+[8 8 8 8 8] nanometer
 >>> # Convert to microns
 >>> nl_um = nl * (8 / 1000)
 >>> # Make dotprops
@@ -4720,8 +4720,8 @@ Examples
 --------
 >>> import navis
 >>> nl = navis.example_neurons(n=5)
->>> nl.units
-<Quantity([8 8 8 8 8], 'nanometer')>
+>>> print(nl.units)
+[8 8 8 8 8] nanometer
 >>> # Convert to microns
 >>> nl_um = nl * (8 / 1000)
 >>> # Run the align nblast
@@ -4804,8 +4804,8 @@ Examples
 --------
 >>> import navis
 >>> nl = navis.example_neurons(n=5)
->>> nl.units
-<Quantity([8 8 8 8 8], 'nanometer')>
+>>> print(nl.units)
+[8 8 8 8 8] nanometer
 >>> # Convert to microns
 >>> nl_um = nl * (8 / 1000)
 >>> # Run type-agnostic SyNBLAST
