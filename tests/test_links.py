@@ -122,7 +122,13 @@ def test_subsetting_a_skeleton_leaves_its_vertex_map_alone(mesh):
 def test_collapse_nodes_maintains_the_vertex_map(mesh):
     """The branch that does this guarded on a name that never existed."""
     skeleton = mesh.skeleton
-    which = skeleton.nodes.node_id.values[1:4]
+    # A connected run (node, parent, grandparent): collapsing nodes from
+    # different branches is a genuine cycle that `contract_nodes` rightly
+    # refuses, and the skeleton's node order changes between skeletor releases.
+    parents = skeleton.nodes.set_index("node_id").parent_id
+    leaf = skeleton.leafs.node_id.values[0]
+    which = np.array([leaf, parents[leaf], parents[parents[leaf]]])
+    which.sort()  # the lowest ID is the one kept, as the asserts below assume
 
     navis.graph.graph_utils.collapse_nodes(skeleton, which, inplace=True)
 
