@@ -1,11 +1,10 @@
 """Regenerate `objects.rda`.
 
 Run with `python tests/fixtures/r_data/generate.py` from the repo root. Needs
-`rdata` >= 1.0 (i.e. Python >= 3.11) since that is what can write R data files.
+`rdata` >= 1.0 since that is what can write R data files.
 
-The fixture exists so that the *reading* side of `navis.io.rda_io` is covered
-on Python 3.10, where `rdata` is too old to write and every roundtrip test is
-skipped. Neurons are pruned and resampled to keep the file small while still
+The fixture lets the *reading* side of `navis.io.rda_io` be tested on its own,
+without going through our writer first. Neurons are pruned and resampled to keep the file small while still
 carrying nodes, connectors, dotprops and a mesh.
 """
 
@@ -35,7 +34,6 @@ def main():
 
 
 # Guarded: pytest runs with `--doctest-modules`, which imports every module it
-# collects. Without this, writing the fixture would happen at import time - and
-# fail on Python 3.10, where `rdata` cannot write.
+# collects. Without this, the fixture would be rewritten at import time.
 if __name__ == "__main__":
     main()
