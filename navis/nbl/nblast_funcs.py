@@ -32,7 +32,7 @@ from navis.nbl.smat import Lookup2d, smat_fcwb, _nblast_v1_scoring
 from .. import utils, config, _deprecated
 from ..compute.dispatch import cpu_count, default_n_workers
 from ..core import NeuronList, Dotprops, make_dotprops
-from .base import Blaster, NestedIndices
+from .base import Blaster, NestedIndices, parse_precision
 from .backends import resolve_backend
 
 __all__ = ['nblast', 'nblast_smart', 'nblast_allbyall', 'nblast_knn',
@@ -323,6 +323,8 @@ def nblast_smart(query: Union[Dotprops, NeuronList],
                     If True, will use approximate nearest neighbors. This gives
                     a >2X speed up but also produces only approximate scores.
                     Impact depends on the use case - testing highly recommended!
+                    Only supported by `backend="builtin"`, which is itself
+                    much slower than the default fastcore backend.
     precision :     int [16, 32, 64] | str [e.g. "float64"] | np.dtype
                     Precision for scores. Defaults to 64 bit (double) floats.
                     This is useful to reduce the memory footprint for very large
@@ -335,10 +337,13 @@ def nblast_smart(query: Union[Dotprops, NeuronList],
     progress :      bool
                     Whether to show progress bars.
     backend :       str, optional
-                    Which NBLAST backend to use. If `None` (default), uses
-                    `navis.config.default_nblast_backend` ("builtin"). Set that
-                    to "auto" to pick the fastest available backend that supports
-                    the request.
+                    Which NBLAST backend to use. `None` (default) uses
+                    `navis.config.default_nblast_backend`, which is "fastcore"
+                    (the Rust implementation) unless you change it. The
+                    alternative is "builtin", the much slower pure-Python
+                    reference implementation and the only one that supports
+                    `approx_nn=True`, `smat=None` and custom scoring functions.
+                    "auto" picks the fastest backend that supports the request.
 
     Returns
     -------
@@ -377,7 +382,7 @@ def nblast_smart(query: Union[Dotprops, NeuronList],
     [`navis.nblast`][]
                 The conventional full NBLAST.
     [`navis.nblast_allbyall`][]
-                A more efficient way than `nblast(query=x, target=x)`.
+                NBLAST neurons against each other.
     [`navis.synblast`][]
                 A synapse-based variant of NBLAST.
 
@@ -397,7 +402,31 @@ def nblast_smart(query: Union[Dotprops, NeuronList],
     query_dps = NeuronList(query)
     target_dps = NeuronList(target)
 
+    # Checked here so that every backend reads `t` the same way
+    if criterion == 'N':
+        try:
+            t = int(t)
+        except (TypeError, ValueError):
+            raise TypeError(f'`t` must be (convertible to) an integer for '
+                            f'criterion "N" - got "{type(t)}"')
+        if not 0 <= t <= len(target_dps):
+            raise ValueError('`t` must be between 0 and the total number of '
+                             f'targets ({len(target_dps)}) for criterion "N", '
+                             f'got {t}')
+    else:
+        try:
+            t = float(t)
+        except (TypeError, ValueError):
+            raise TypeError(f'`t` must be (convertible to) a number for '
+                            f'criterion "{criterion}" - got "{type(t)}"')
+        if criterion == 'percentile' and not 0 < t < 100:
+            raise ValueError('Expected `t` to be between 0 and 100 for '
+                             f'criterion "percentile", got {t}')
+
     n_cores = n_cores or default_n_workers()
+    # Normalised once here for every backend (fastcore draws its bars in Rust)
+    progress = progress and not config.pbar_hide
+    precision = parse_precision(precision)
 
     # Run NBLAST preflight checks
     nblast_preflight(query_dps, target_dps, n_cores,
@@ -473,7 +502,7 @@ def nblast(query: Union[Dotprops, NeuronList],
                         target->query scores
                       - 'max' returns the maximum between query->target and
                         target->query scores
-                      - 'both' will return foward and reverse scores as
+                      - 'both' will return forward and reverse scores as
                         multi-index DataFrame
 
     use_alpha :     bool, optional
@@ -509,6 +538,8 @@ def nblast(query: Union[Dotprops, NeuronList],
                     If True, will use approximate nearest neighbors. This gives
                     a >2X speed up but also produces only approximate scores.
                     Impact depends on the use case - testing highly recommended!
+                    Only supported by `backend="builtin"`, which is itself
+                    much slower than the default fastcore backend.
     n_cores :       int, optional
                     Max number of cores to use for nblasting. Default is
                     half the available cores.
@@ -522,11 +553,13 @@ def nblast(query: Union[Dotprops, NeuronList],
                     Whether to show progress bars. This may cause some overhead,
                     so switch off if you don't really need it.
     backend :       str, optional
-                    Which NBLAST backend to use. If `None` (default), uses
-                    `navis.config.default_nblast_backend` ("builtin"). Set that
-                    to "auto" to pick the fastest available backend that supports
-                    the request (usually `fastcore`), or pass a
-                    name (e.g. "builtin" or "fastcore") to force a backend here.
+                    Which NBLAST backend to use. `None` (default) uses
+                    `navis.config.default_nblast_backend`, which is "fastcore"
+                    (the Rust implementation) unless you change it. The
+                    alternative is "builtin", the much slower pure-Python
+                    reference implementation and the only one that supports
+                    `approx_nn=True`, `smat=None` and custom scoring functions.
+                    "auto" picks the fastest backend that supports the request.
     smat_kwargs:    Dictionary with additional parameters passed to scoring
                     functions.
 
@@ -560,7 +593,7 @@ def nblast(query: Union[Dotprops, NeuronList],
     See Also
     --------
     [`navis.nblast_allbyall`][]
-                A more efficient way than `nblast(query=x, target=x)`.
+                NBLAST neurons against each other.
     [`navis.nblast_smart`][]
                 A smart(er) NBLAST suited for very large NBLAST.
     [`navis.synblast`][]
@@ -577,6 +610,9 @@ def nblast(query: Union[Dotprops, NeuronList],
     target_dps = NeuronList(target)
 
     n_cores = n_cores or default_n_workers()
+    # Normalised once here for every backend (fastcore draws its bars in Rust)
+    progress = progress and not config.pbar_hide
+    precision = parse_precision(precision)
 
     # Run NBLAST preflight checks
     nblast_preflight(query_dps, target_dps, n_cores,
@@ -743,7 +779,9 @@ def nblast_knn(query: Union[Dotprops, NeuronList],
     precision :     int [16, 32, 64] | str | np.dtype
                     Precision for the returned scores.
     n_cores :       int
-                    Number of threads to use.
+                    Number of threads to use. Unlike the other NBLAST
+                    functions, this always runs on this machine and ignores a
+                    cluster set via `navis.set_parallel_backend`.
     progress :      bool
                     Whether to show a progress bar.
     backend :       str, optional
@@ -838,6 +876,9 @@ def nblast_knn(query: Union[Dotprops, NeuronList],
     target_dps = NeuronList(target) if target is not None else None
 
     n_cores = n_cores or default_n_workers()
+    # Normalised once here for every backend (fastcore draws its bars in Rust)
+    progress = progress and not config.pbar_hide
+    precision = parse_precision(precision)
 
     nblast_preflight(query_dps,
                      target_dps if target_dps is not None else query_dps,
@@ -850,9 +891,9 @@ def nblast_knn(query: Union[Dotprops, NeuronList],
     _check_signature_grid(query_dps, target_dps, voxel, n_dirs)
 
     # Select the backend. Note we default to "auto" rather than to
-    # `config.default_nblast_backend`: the latter is "builtin", which has no
-    # k-NN implementation at all, so honouring it would make the plain
-    # `navis.nblast_knn(x)` call fail even with fastcore installed.
+    # `config.default_nblast_backend`: a user may have set the latter to
+    # "builtin", which has no k-NN implementation at all,
+    # so honouring it would make the plain `navis.nblast_knn(x)` call fail.
     be = resolve_backend("nblast_knn",
                          backend or "auto",
                          scores=scores, smat=smat)
@@ -889,7 +930,10 @@ def nblast_allbyall(x: NeuronList,
                     smat_kwargs: Optional[Dict] = dict()) -> pd.DataFrame:
     """All-by-all NBLAST of inputs neurons.
 
-    A more efficient way than running `nblast(query=x, target=x)`.
+    With the default fastcore backend this is no faster than
+    `nblast(query=x, target=x)`, which spots that query and target are the
+    very same neuron objects (copies don't count). With `backend="builtin"`
+    it is.
 
     Parameters
     ----------
@@ -934,6 +978,8 @@ def nblast_allbyall(x: NeuronList,
                     If True, will use approximate nearest neighbors. This gives
                     a >2X speed up but also produces only approximate scores.
                     Impact depends on the use case - testing highly recommended!
+                    Only supported by `backend="builtin"`, which is itself
+                    much slower than the default fastcore backend.
     precision :     int [16, 32, 64] | str [e.g. "float64"] | np.dtype
                     Precision for scores. Defaults to 64 bit (double) floats.
                     This is useful to reduce the memory footprint for very large
@@ -944,11 +990,13 @@ def nblast_allbyall(x: NeuronList,
                     Whether to show progress bars. This cause may some overhead,
                     so switch off if you don't really need it.
     backend :       str, optional
-                    Which NBLAST backend to use. If `None` (default), uses
-                    `navis.config.default_nblast_backend` ("builtin"). Set that
-                    to "auto" to pick the fastest available backend that supports
-                    the request (usually `fastcore`), or pass a
-                    name (e.g. "builtin" or "fastcore") to force a backend here.
+                    Which NBLAST backend to use. `None` (default) uses
+                    `navis.config.default_nblast_backend`, which is "fastcore"
+                    (the Rust implementation) unless you change it. The
+                    alternative is "builtin", the much slower pure-Python
+                    reference implementation and the only one that supports
+                    `approx_nn=True`, `smat=None` and custom scoring functions.
+                    "auto" picks the fastest backend that supports the request.
     smat_kwargs:    Dictionary with additional parameters passed to scoring
                     functions.
 
@@ -990,6 +1038,9 @@ def nblast_allbyall(x: NeuronList,
 
     # Run NBLAST preflight checks
     n_cores = n_cores or default_n_workers()
+    # Normalised once here for every backend (fastcore draws its bars in Rust)
+    progress = progress and not config.pbar_hide
+    precision = parse_precision(precision)
 
     # Note that we are passing the same dotprops twice to avoid having to
     # change the function's signature. Should have little to no overhead.

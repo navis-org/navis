@@ -13,6 +13,8 @@
 
 """Module containing base classes for BLASTING."""
 
+import numbers
+
 import numpy as np
 import pandas as pd
 
@@ -27,6 +29,61 @@ FLOAT_DTYPES = {16: np.float16, 32: np.float32, 64: np.float64, None: None,
                 'single': np.float32, 'double': np.float64}
 
 logger = config.logger
+
+#: `nblast_smart`'s pre-pass keeps every n-th point.
+SMART_DOWNSAMPLE = 10
+
+
+def select_targets(scores, t, criterion):
+    """Boolean mask of the targets `nblast_smart` re-scores in full.
+
+    Parameters
+    ----------
+    scores :    (n_query, n_target) array
+                The pre-pass scores.
+    t :         int | float
+                Threshold for `criterion`.
+    criterion : "percentile" | "score" | "N"
+                Keep, per query (row), the targets at or above the `t`-th
+                percentile, those scoring at least `t`, or the top `t`.
+
+    """
+    if criterion == 'percentile':
+        return scores >= np.percentile(scores, t, axis=1)[:, None]
+    if criterion == 'score':
+        return scores >= t
+    if criterion == 'N':
+        k = int(min(max(t, 0), scores.shape[1]))
+        mask = np.zeros(scores.shape, dtype=bool)
+        if k > 0:
+            top = np.argsort(scores, axis=1)[:, ::-1][:, :k]
+            np.put_along_axis(mask, top, True, axis=1)
+        return mask
+    raise ValueError(f"Unknown criterion {criterion!r}; expected "
+                     "'percentile', 'score' or 'N'.")
+
+
+def parse_precision(precision):
+    """Turn NBLAST's `precision` argument into a numpy float dtype.
+
+    Accepts what the NBLAST functions document: 16/32/64, "single"/"double",
+    a dtype name (e.g. "float64") or a numpy dtype. `None` means float64.
+    """
+    error = ValueError(f'Unknown precision/dtype {precision!r}. Expected one '
+                       'of 16, 32 or 64 (default).')
+    # Integers first: `np.dtype(64)` is not "64 bits"
+    if isinstance(precision, numbers.Integral) and not isinstance(precision, bool):
+        if int(precision) not in FLOAT_DTYPES:
+            raise error
+        return np.dtype(FLOAT_DTYPES[int(precision)])
+    try:
+        dtype = np.dtype(precision)
+    except TypeError:
+        raise error
+    if dtype not in (np.float16, np.float32, np.float64):
+        raise error
+    return dtype
+
 
 NestedIndices = Union[int, List['NestedIndices']]
 
@@ -68,15 +125,12 @@ class Blaster(ABC):
 
     @dtype.setter
     def dtype(self, dtype):
-        try:
+        # Any numpy dtype: e.g. hash-based blasters count in integers. The
+        # NBLAST functions only allow floats, via `parse_precision`.
+        if isinstance(dtype, numbers.Integral) and not isinstance(dtype, bool):
+            self._dtype = parse_precision(dtype)
+        else:
             self._dtype = np.dtype(dtype)
-        except TypeError:
-            try:
-                self._dtype = FLOAT_DTYPES[dtype]
-            except KeyError:
-                raise ValueError(
-                    f'Unknown precision/dtype {dtype}. Expected on of the following: 16, 32 or 64 (default)'
-                )
 
     def pair_query_target(self, pairs, scores='forward'):
         """BLAST multiple pairs.

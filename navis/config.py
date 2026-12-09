@@ -211,11 +211,13 @@ WORKER_SETTINGS = (
 )
 
 # Default backend for NBLAST functions:
-#   "builtin" (default) uses navis' own multiprocessing implementation.
-#   Set to "auto" to instead pick the fastest available backend that supports
-#   the requested operation and parameters (usually "fastcore"), or name a
-#   specific backend (e.g. "fastcore") to force it.
-default_nblast_backend = "builtin"
+#   "fastcore" (default) is navis-fastcore's Rust implementation. It runs on
+#   this machine's cores or - if `navis.set_parallel_backend` points at a
+#   cluster - in blocks on the cluster. It refuses the few options it does not
+#   support (e.g. `approx_nn=True`) rather than silently switching engines.
+#   "builtin" is navis' pure-Python implementation, kept as a reference.
+#   "auto" picks the fastest backend that supports the request.
+default_nblast_backend = "fastcore"
 
 # Default backend for point transforms - CMTK/elastix and the landmark
 # transforms (thin-plate spline, moving least squares):

@@ -419,25 +419,22 @@ print(navis.list_parallel_backends())
 # parallel, over `n_cores` - but they follow [`navis.set_parallel_backend`][] just the
 # same. The only difference is what a unit of work *is*: {{ navis }} cuts the
 # query :octicons-arrow-right-24: target matrix into blocks and sends those, rather than
-# sending one neuron at a time. Blocks are sized by a runtime budget, so each is seconds
-# to minutes of work however many neurons you have:
+# sending one neuron at a time. Blocks are sized by a runtime budget - up to about half
+# an hour of single-core work, spread over the worker's cores - however many neurons
+# you have, and a job small enough for one block just runs on your machine:
 #
 # ```python
 # with navis.set_parallel_backend(client):
-#     scores = navis.nblast(query, target, backend="builtin")
+#     scores = navis.nblast(query, target)
 # ```
 #
 # How finely the matrix is cut is decided from the *cluster's* worker count where
 # {{ navis }} can read it, so `n_cores` on your laptop doesn't cap it.
 #
-# !!! warning "navis-fastcore does not distribute"
-#     The [navis-fastcore](https://github.com/schlegelp/fastcore-rs) NBLAST backend
-#     computes the whole matrix in a single Rust call using its own threads, so it ignores
-#     the parallel backend completely: select it, point {{ navis }} at a cluster, and all
-#     the work still happens on the machine you are sitting at. It is not the default -
-#     but it *is* what `navis.config.default_nblast_backend = "auto"` picks. Leave that at
-#     `"builtin"`, or pass `backend="builtin"` per call, when you want the NBLAST spread
-#     over the cluster.
+# Each block uses all the cores of the worker it lands on. On a single machine - including
+# one big cluster node - there's no need for any of this: without a cluster backend,
+# NBLAST simply uses the cores of the machine it runs on. The one exception is
+# [`navis.nblast_knn`][], which always runs on the machine you call it from.
 
 # %%
 

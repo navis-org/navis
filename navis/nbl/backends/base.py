@@ -208,9 +208,13 @@ def resolve_backend(operation: str, backend="auto", **params) -> NblastBackend:
 
     reasons = be.unsupported(operation, **params)
     if reasons:
-        raise ValueError(
-            f"NBLAST backend '{be.name}' cannot run '{operation}' with the "
-            f"given parameters: {'; '.join(reasons)}."
-        )
+        msg = (f"NBLAST backend '{be.name}' cannot run '{operation}' with the "
+               f"given parameters: {'; '.join(reasons)}.")
+        ref = get_backend("builtin")
+        if ref is not be and not ref.unsupported(operation, **params):
+            msg += (" The (much slower) pure-Python reference implementation "
+                    "can: pass `backend='builtin'`.")
+        raise ValueError(msg)
 
     return be
+

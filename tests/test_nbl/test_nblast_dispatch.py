@@ -23,12 +23,6 @@ def dps():
 
 
 @pytest.fixture(scope="module")
-def with_connectors():
-    """Neurons in microns for SynBLAST (which needs connectors, not points)."""
-    return navis.example_neurons(n=4, kind="skeleton") / 1000
-
-
-@pytest.fixture(scope="module")
 def serial_scores(dps):
     """The reference every dispatched run has to reproduce exactly."""
     query, target = dps[:3], dps[3:]
@@ -250,7 +244,7 @@ def test_a_failing_block_raises_the_original_exception(dps, monkeypatch):
     def boom(blaster, omp_limit=None):
         raise RuntimeError("block went bang")
 
-    monkeypatch.setattr(builtin, "_run_job", boom)
+    monkeypatch.setattr(builtin.BuiltinBackend, "_runner", staticmethod(boom))
 
     with pytest.raises(RuntimeError, match="block went bang"):
         with navis.set_parallel_backend("threads"):

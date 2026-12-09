@@ -87,17 +87,9 @@ Before we get our feet wet, two things to keep in mind:
 - neurons should have similar sampling resolution (i.e. points per unit of cable)
 
 ??? example "Speeding up NBLAST"
-    Three independent knobs, cheapest first:
-
-    - **`n_cores`**: every NBLAST function takes one, and it defaults to half your cores. This is the main dial.
-    - **[pykdtree](https://github.com/storpipfugl/pykdtree)** (`pip3 install pykdtree`) gives the nearest-neighbour search a ~2x boost.
-    - **[navis-fastcore](https://github.com/schlegelp/fastcore-rs)** reimplements {{ navis }}' hot paths in Rust. It is a required
-      dependency, so you already have it, and {{ navis }} reaches for it on its own wherever it can - generating the dotprops, for one.
-      Its NBLAST *backend*, though, is a separate and opt-in thing: see [choosing a backend](#choosing-a-backend) below.
-
-    If you installed {{ navis }} with the `pip install navis[all]` option you already have `pykdtree` too.
-
-    See [Scaling up](#scaling-up) at the end for what to do when one machine is not enough.
+    NBLAST runs on [navis-fastcore](https://github.com/schlegelp/fastcore-rs), a Rust implementation that
+    uses all the cores you give it via `n_cores` (default: half of them). There isn't much else to tune - see
+    [Scaling up](#scaling-up) at the end for what to do when one machine is not enough.
 
 OK, let's get started!
 
@@ -346,32 +338,26 @@ plt.tight_layout()
 #
 # ### More cores
 #
-# Every NBLAST function takes `n_cores`, and it defaults to half of them. {{ navis }} cuts
-# the query :octicons-arrow-right-24: target matrix into blocks and runs those side by side:
+# Every NBLAST function takes `n_cores`, and it defaults to half of them:
 #
 # ```python
 # aba = navis.nblast_allbyall(dps, n_cores=8)
 # ```
 #
-# You don't size the blocks yourself: {{ navis }} times a single query and picks a grid
-# where each block is a bounded amount of work — small enough that no core sits idle
-# waiting for a straggler, large enough that handing one over isn't the expensive part.
-#
 # ### Choosing a backend
 #
 # `backend=` selects the engine that does the scoring:
 #
-# | Backend | Needs | Notes |
-# |---|---|---|
-# | `builtin` | — | {{ navis }}' own implementation, and the default. Supports every option, and is the only one that can spread an NBLAST across machines. |
-# | `fastcore` | — | NBLAST reimplemented in Rust — considerably faster, and computes the whole matrix in one call. Doesn't support `approx_nn`, `scores="both"` or custom/analytic scoring functions. |
+# | Backend | Notes |
+# |---|---|
+# | `fastcore` | The default: NBLAST reimplemented in Rust. Much faster, and uses less memory. |
+# | `builtin` | {{ navis }}' original, pure-Python implementation. Much slower; kept as a reference and for the few options `fastcore` doesn't support: `approx_nn=True`, `smat=None` and custom scoring functions. |
 #
-# `backend="auto"` picks the fastest backend that can serve the request and falls back to
-# `builtin` for anything it can't. Set it for the whole session with
-# `navis.config.default_nblast_backend = "auto"`, or per call:
+# If you ask for one of those options, `fastcore` raises an error rather than quietly
+# switching to the slower engine. Pass `backend="builtin"` if you really need them:
 #
 # ```python
-# aba = navis.nblast_allbyall(dps, backend="auto")
+# aba = navis.nblast_allbyall(dps, approx_nn=True, backend="builtin")
 # ```
 #
 # !!! tip "Don't build a matrix you're going to throw away"
@@ -381,9 +367,15 @@ plt.tight_layout()
 #
 # ### Another set of machines
 #
-# `n_cores` runs out at the size of your machine. Past that, [`navis.set_parallel_backend`][]
-# says *where* work runs, and the same NBLAST call runs there — the blocks of the score
-# matrix are the units that travel:
+# `n_cores` runs out at the size of your machine. Past that, you have two options.
+#
+# **Split the work yourself.** For example, submit a SLURM array job where each job
+# NBLASTs one chunk of the queries against all targets, and combine the results at the
+# end. Each job runs on whatever node it lands on and uses its cores.
+#
+# **Let {{ navis }} split it.** [`navis.set_parallel_backend`][] says *where* work runs,
+# and the same NBLAST call runs there: {{ navis }} cuts the score matrix into blocks,
+# sends each block to a worker and stitches the results back together.
 #
 # === "dask"
 #
@@ -409,13 +401,11 @@ plt.tight_layout()
 #     ```
 #
 # Both need `pip install navis[cluster]`. How finely the matrix gets cut is read off the
-# cluster where {{ navis }} can see it, so `n_cores` on your laptop doesn't cap it.
+# cluster where {{ navis }} can see it, so `n_cores` on your laptop doesn't cap it. Each
+# block uses all the cores of the worker it lands on.
 #
-# !!! warning "`fastcore` stays on one machine"
-#     The `fastcore` backend computes the whole matrix in a single Rust call using its own
-#     threads, so it has nothing to hand to a parallel backend and will run everything
-#     locally. That's not the default — but it *is* what `backend="auto"` picks, so use
-#     `backend="builtin"` when you mean to distribute.
+# !!! note
+#     [`navis.nblast_knn`][] is the exception: it always runs on the machine you call it from.
 #
 # See the [multiprocessing tutorial](../6_misc/tutorial_misc_00_multiprocess) for the full
 # picture on backends.

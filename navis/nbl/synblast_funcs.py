@@ -284,11 +284,13 @@ def synblast(query: Union['BaseNeuron', 'NeuronList'],
                     Whether to show progress bars. This may cause some overhead,
                     so switch off if you don't really need it.
     backend :       str, optional
-                    Which NBLAST backend to use. If `None` (default), uses
-                    `navis.config.default_nblast_backend` ("builtin"). Set that
-                    to "auto" to pick the fastest available backend that supports
-                    the request (usually `fastcore`), or pass a
-                    name (e.g. "builtin" or "fastcore") to force a backend here.
+                    Which NBLAST backend to use. `None` (default) uses
+                    `navis.config.default_nblast_backend`, which is "fastcore"
+                    (the Rust implementation) unless you change it. The
+                    alternative is "builtin", the much slower pure-Python
+                    reference implementation and the only one that supports
+                    `smat=None` and custom scoring functions.
+                    "auto" picks the fastest backend that supports the request.
 
     Returns
     -------
@@ -325,6 +327,8 @@ def synblast(query: Union['BaseNeuron', 'NeuronList'],
     target = NeuronList(target)
 
     n_cores = n_cores or default_n_workers()
+    # Decided here for every backend - fastcore draws its bars in Rust
+    progress = progress and not config.pbar_hide
 
     # Run pre-flight checks
     nblast_preflight(query, target, n_cores,

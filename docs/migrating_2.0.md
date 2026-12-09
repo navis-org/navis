@@ -81,7 +81,7 @@ faster, and only two got (marginally) slower. Some highlights:
 | [`split_axon_dendrite`][navis.split_axon_dendrite] | 30.5 s | 0.35 s | 87x | 7.0 GB :octicons-arrow-right-24: 76 MB |
 | [`plot2d`][navis.plot2d] (mesh, 200k faces) | 0.40 s | 4.8 ms | 83x | 82 MB :octicons-arrow-right-24: 11 MB |
 | [`smooth_mesh`][navis.smooth_mesh] (1M faces) | 1.6 s | 35 ms | 46x | 833 MB :octicons-arrow-right-24: 108 MB |
-| [`nblast_allbyall`][navis.nblast_allbyall] (200 neurons, `backend="fastcore"`) | 13.2 s | 1.9 s | 7x | about the same |
+| [`nblast_allbyall`][navis.nblast_allbyall] (200 neurons) | 13.2 s | 1.9 s | 7x | about the same |
 
 Unless noted otherwise, skeleton functions were run on a 100k-node skeleton.
 
@@ -94,8 +94,8 @@ Unless noted otherwise, skeleton functions were run on a 100k-node skeleton.
     - The biggest wins come from functions that used to build a full n x n matrix
       (e.g. all-by-all geodesic distances) to answer a question you can get by
       simply walking the tree. That's why many of them save as much memory as time.
-    - The fastcore NBLAST backend is opt-in: set `navis.config.default_nblast_backend = "fastcore"`
-      or pass `backend="fastcore"`. The default backend runs at about the same speed as before.
+    - NBLAST was timed with the fastcore backend, which is now the default. The old
+      pure-Python backend (`backend="builtin"`) runs at about the same speed as before.
     - The benchmark lives in the `.benchmark/` folder of the repository if you want to
       run it yourself.
 
@@ -198,6 +198,7 @@ outputs, you will have to update them.
 | [`read_precomputed`][navis.read_precomputed] | no longer breaks skeletons into many pieces if edges are stored "child first" |
 | `models.BayesianTraversalModel` | the summary for nodes not reached for certain within `max_steps` has changed, and there is a new `p_reached` column. Use `method="legacy"` to reproduce older results |
 | `parallel=True` | uses `joblib` instead of `pathos` by default |
+| NBLAST functions | run on the much faster fastcore backend by default - locally and on a cluster. Scores can differ by ~1e-4 where a point has two equally close neighbours. `approx_nn=True`, `smat=None` and custom scoring functions now raise an error unless you pass `backend="builtin"` |
 | [`geodesic_matrix`][navis.geodesic_matrix], [`sholl_analysis`][navis.sholl_analysis], [`make_dotprops`][navis.make_dotprops], [`Voxels`][navis.Voxels] | bug fixes - see the [changelog](changelog.md) |
 
 ### Requirements
