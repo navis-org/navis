@@ -53,8 +53,22 @@ def test_closed_volume_agrees_with_trimesh(sphere, cls):
     assert got == pytest.approx(sphere.volume, rel=1e-12)
 
 
+def _trimesh_version():
+    return tuple(int(p) for p in trimesh.__version__.split(".")[:3] if p.isdigit())
+
+
+@pytest.mark.skipif(
+    _trimesh_version() >= (5, 2, 3),
+    reason="trimesh anchors volumes on the mesh itself since 5.2.3; "
+    "`anchored_volume` is only needed for older versions",
+)
 def test_trimesh_is_the_one_that_drifts(sphere):
-    """Guards the premise: if trimesh ever anchors on the mesh, this is moot."""
+    """Guards the premise on the trimesh versions we still support.
+
+    trimesh 5.2.3 stopped anchoring on the origin (drift ~1e-16 instead of 11%
+    on this mesh), so the override is redundant there - but `requirements.txt`
+    still allows `trimesh>=3.8`, where it is not.
+    """
     verts, faces = _punch(sphere, 1)
     near = trimesh.Trimesh(verts, faces, process=False).volume
     far = trimesh.Trimesh(verts + 4.6e5, faces, process=False).volume
