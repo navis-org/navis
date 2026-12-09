@@ -20,6 +20,9 @@ pip uninstall navis -y
 pip install git+https://github.com/navis-org/navis@master
 ```
 
+## Version `2.0.0` { data-toc-label="2.0.0" }
+_Date: 09/12/26_
+
 !!! example "Migrating to {{ navis }} 2.0"
     {{ navis }} 2.0 is a major release with a lot of breaking changes - the entries here are the short version. See **[Migrating to {{ navis }} 2.0](migrating_2.0.md)** for an overview of the release and a migration checklist
 

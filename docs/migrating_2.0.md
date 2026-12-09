@@ -88,7 +88,7 @@ Unless noted otherwise, skeleton functions were run on a 100k-node skeleton.
 ??? info "How we measured"
     - 1.11 ran **without** navis-fastcore, which was optional back then. If you already
       had fastcore installed, your speed-up will be smaller.
-    - 2.0 is the `2.0.0-rc.1` release candidate on an Apple M3 Max. Each function runs
+    - 2.0 was measured on a pre-release build (`2.0.0-rc.1`) on an Apple M3 Max. Each function runs
       in a fresh process; times are the best of several runs, and memory is the peak
       memory used by the call.
     - The biggest wins come from functions that used to build a full n x n matrix
