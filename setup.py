@@ -45,7 +45,7 @@ setup(
     project_urls={
      "Documentation": "https://navis-org.github.io/navis/",
      "Source": "https://github.com/navis-org/navis",
-     "Changelog": "https://navis-org.github.io/navis/changelog/",
+     "Changelog": "https://navis-org.github.io/navis/stable/changelog/",
     },
     author='Philipp Schlegel',
     author_email='pms70@cam.ac.uk',

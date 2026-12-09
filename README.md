@@ -19,12 +19,12 @@ pip3 install "navis[all]"
 The Rust core ships as prebuilt wheels for macOS, Windows and Linux, so there is
 nothing to compile. If you run into issues, try a minimal install (`pip3 install navis`)
 and add optional dependencies as needed - see the
-[install instructions](https://navis-org.github.io/navis/installation/) for details.
+[install instructions](https://navis-org.github.io/navis/stable/installation/) for details.
 
 > [!TIP]
 > Coming from NAVis 1.x? Version 2.0 is a lot faster, but it also renames and
 > changes a few things. See the
-> [migration guide](https://navis-org.github.io/navis/migrating_2.0/) for what's
+> [migration guide](https://navis-org.github.io/navis/stable/migrating_2.0/) for what's
 > new and what you might have to update in your code.
 
 <p align="center">
@@ -47,13 +47,13 @@ A few examples:
 
 ## AI coding assistants
 Using an AI coding assistant (Claude Code, Cursor, Copilot and co)? Point it at
-[llms.txt](https://navis-org.github.io/navis/llms.txt): a condensed index of the whole
+[llms.txt](https://navis-org.github.io/navis/stable/llms.txt): a condensed index of the whole
 API plus the things that are easy to get wrong (brain spaces, units, what NBLAST needs),
 with per-section `llms-full-*.txt` files for the complete docstrings. For example, add
 this line to your `CLAUDE.md`, `AGENTS.md` or Cursor rules:
 
 ```
-NAVis docs for LLMs: https://navis-org.github.io/navis/llms.txt
+NAVis docs for LLMs: https://navis-org.github.io/navis/stable/llms.txt
 ```
 
 ## Features
@@ -86,8 +86,8 @@ we'd love to hear from you!
 ## Changelog
 
 A summary of changes can be found
-[here](https://navis-org.github.io/navis/changelog/). If you are upgrading
-from 1.x, see the [migration guide](https://navis-org.github.io/navis/migrating_2.0/).
+[here](https://navis-org.github.io/navis/stable/changelog/). If you are upgrading
+from 1.x, see the [migration guide](https://navis-org.github.io/navis/stable/migrating_2.0/).
 
 ## NAVis & friends
 <p align="center">
@@ -101,7 +101,7 @@ libraries built on top of NAVis:
 * [fafbseg](https://fafbseg-py.readthedocs.io/en/latest/index.html) contains tools to work with auto-segmented data for the FAFB EM dataset including FlyWire
 
 ## Who uses NAVis?
-NAVis has been used in a range of neurobiological publications. See [here](https://navis-org.github.io/navis/publications/) for a partial list.
+NAVis has been used in a range of neurobiological publications. See [here](https://navis-org.github.io/navis/stable/publications/) for a partial list.
 
 We have implemented various published algorithms and methods:
 
