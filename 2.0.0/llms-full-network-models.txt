@@ -1,0 +1,223 @@
+# navis 2.0.0 - Network Models
+
+Full docstrings for the 'Network Models' section of the navis API.
+Index of the whole API: https://navis-org.github.io/navis/llms.txt
+
+### navis.models.TraversalModel(edges, seeds, source='source', target='target', weights='weight', max_steps=15, traversal_func=None)
+
+*class*
+
+Model for traversing a network starting with given seed nodes.
+
+What this does:
+
+  1. Grab all already visited nodes (starting with `seeds` in step 1)
+  2. Find all downstream nodes of these
+  3. Probabilistically traverse based on the weight of the connecting edges
+  4. Add those newly visited nodes to the pool & repeat from beginning
+  5. Stop when every (connected) neuron was visited or we reached `max_steps`
+
+Parameters
+----------
+edges :             pandas.DataFrame
+                    DataFrame representing an edge list. Must minimally have
+                    a `source` and `target` column.
+seeds :             iterable
+                    Seed nodes for traversal. Nodes that aren't found in
+                    `edges['source']` will be (silently) removed.
+weights :           str, optional
+                    Name of a column in `edges` used as weights. If not
+                    provided, all edges will be given a weight of 1. If using
+                    the default activation function the weights need to be
+                    between 0 and 1.
+max_steps :         int
+                    Limits the number of steps for each iteration.
+traversal_func :    callable, optional
+                    Function that determines whether a given edge will be
+                    traversed or not in a given step. Must take numpy array
+                    (N, 1) of edge weights and return an array with
+                    True/False of equal size. Defaults to
+                    navis.models.network_models.random_linear_activation_function
+                    which will linearly scale probability of traversal
+                    from 0 to 100% between edges weights 0 to 0.3.
+
+Examples
+--------
+>>> from navis.models import TraversalModel
+>>> import networkx as nx
+>>> import numpy as np
+>>> # Generate a random graph
+>>> G = nx.fast_gnp_random_graph(1000, .2, directed=True)
+>>> # Turn into edge list
+>>> edges = nx.to_pandas_edgelist(G)
+>>> # Add random edge weights
+>>> edges['weight'] = np.random.random(edges.shape[0])
+>>> # Initialize model
+>>> model = TraversalModel(edges, seeds=list(G.nodes)[:10])
+>>> # Run model on 2 cores
+>>> model.run_parallel(n_cores=2, iterations=100)
+>>> # Get a summary
+>>> model.summary.tail()                                    # doctest: +SKIP
+      layer_min  layer_max  layer_mean  layer_median
+node
+995           2          2        2.00             2
+996           2          3        2.33             2
+997           2          2        2.00             2
+998           2          2        2.00             2
+999           2          2        2.00             2
+
+Above Graph was traversed quickly (3 steps max). Let's adjust the
+traversal function:
+
+>>> from navis.models import random_linear_activation_function
+>>> # Use a lower probability for activation
+>>> def my_act(x):
+...     return random_linear_activation_function(x, max_w=10)
+>>> model = TraversalModel(edges, seeds=list(G.nodes)[:10],
+...                        traversal_func=my_act)
+>>> res = model.run(iterations=100)
+>>> res.tail()                                              # doctest: +SKIP
+      layer_min  layer_max  layer_mean  layer_median
+node
+995           2          4       3.210           3.0
+996           2          4       3.280           3.0
+997           2          4       3.260           3.0
+998           2          4       3.320           3.0
+999           2          4       3.195           3.0
+
+### navis.models.BayesianTraversalModel(*args, traversal_func=None, method='conditioned', **kwargs)
+
+*class*
+
+Model for traversing a network starting with given seed nodes.
+
+This model is a Bayes net version of
+navis.models.network_models.TraversalModel that propagates
+traversal probabilities through the network and converges to a
+distribution of time of traversal for each node, rather than
+stochastically sampling.
+
+Unlike `TraversalModel`, this model should only be run once.
+Note alse that `traversal_func` should be a function returing
+probabilities of traversal, rather than a random boolean of traversal.
+
+Parameters
+----------
+edges :             pandas.DataFrame
+                    DataFrame representing an edge list. Must minimally have
+                    a `source` and `target` column.
+seeds :             iterable
+                    Seed nodes for traversal. Nodes that aren't found in
+                    `edges['source']` will be (silently) removed.
+weights :           str, optional
+                    Name of a column in `edges` used as weights. If not
+                    provided, all edges will be given a weight of 1. If using
+                    the default activation function the weights need to be
+                    between 0 and 1.
+max_steps :         int
+                    Limits the number of steps for each iteration.
+traversal_func :    callable, optional
+                    Function returning probability whether a given edge will be
+                    traversed or not in a given step. Must take numpy array
+                    (N, 1) of edge weights and return an array with
+                    probabilities of equal size. Defaults to
+                    navis.models.network_models.linear_activation_p
+                    which will linearly scale probability of traversal
+                    from 0 to 100% between edges weights 0 to 0.3.
+method :            "conditioned" | "legacy"
+                    How an edge's traversal is accumulated over time (see
+                    Notes). "legacy" reproduces the model as it was before
+                    navis 1.12 (see Notes for how its summary differs).
+
+Notes
+-----
+This model is a fast, deterministic approximation of the Monte-Carlo
+navis.models.network_models.TraversalModel.
+
+With `method='conditioned'` (the default) it propagates the full delivery
+distribution of every inbound edge (the parent's traversal-time
+distribution convolved with the edge's per-step firing probability) and is
+*exact* for tree-like graphs and for single points of reconvergence (e.g. diamonds). 
+It does, however, still assume that a node's parents are traversed *independently*,
+and is only an approximation when two or more parents share correlated upstream ancestry:
+on the minimal shared-ancestry graph `0 -> 1 -> {2, 3} -> 4` with a
+per-step traversal probability of 0.5, parents 2 and 3 share node 1's
+random activation time and node 4 is reported ~0.27 layers early.
+
+With `method='legacy'` it additionally treats an edge's firing at each
+step as independent of whether that same edge already failed to fire at
+earlier steps. That over-counts traversal, on the chain `0 -> 1 -> 2` 
+with a per-step traversal probability of 0.5, node 2 is reported ~0.23 layers early. 
+Use it only to reproduce older results. It gives the same traversal-time
+distributions as before 1.12, but the summary is now computed from them
+differently (see below): `layer_mean` and `layer_median` match the old
+values only for nodes with `p_reached` close to 1, and `layer_max` may be
+one lower than before (it used to fall back to `max_steps + 1`).
+
+As with `TraversalModel`, the summary's `layer_min`, `layer_max`,
+`layer_mean` and `layer_median` are conditioned on a node being traversed
+within `max_steps`. The `p_reached` column gives the probability of that
+happening. A node with `p_reached < 1` would sometimes be traversed only
+after `max_steps`, so its summary underestimates its traversal time;
+`run()` logs a warning if any such nodes exist. Increase `max_steps` until
+`p_reached` has effectively converged to 1.
+
+Examples
+--------
+>>> from navis.models import BayesianTraversalModel
+>>> import networkx as nx
+>>> import numpy as np
+>>> # Generate a random graph
+>>> G = nx.fast_gnp_random_graph(1000, .2, directed=True)
+>>> # Turn into edge list
+>>> edges = nx.to_pandas_edgelist(G)
+>>> # Add random edge weights
+>>> edges['weight'] = np.random.random(edges.shape[0])
+>>> # Initialize model
+>>> model = BayesianTraversalModel(edges, seeds=list(G.nodes)[:10])
+>>> # Run model
+>>> res = model.run()
+>>> # Get a summary
+>>> model.summary.tail()                                    # doctest: +SKIP
+      layer_min  layer_max  layer_mean  layer_median  p_reached
+node
+995           2          2        2.00             2        1.0
+996           2          3        2.33             2        1.0
+997           2          2        2.00             2        1.0
+998           2          2        2.00             2        1.0
+999           2          2        2.00             2        1.0
+
+Above Graph was traversed quickly (3 steps max). Let's adjust the
+traversal function:
+
+>>> from navis.models import linear_activation_p
+>>> # Use a lower probability for activation
+>>> def my_act(x):
+...     return linear_activation_p(x, max_w=10)
+>>> model = BayesianTraversalModel(edges, seeds=list(G.nodes)[:10],
+...                                traversal_func=my_act)
+>>> res = model.run()
+>>> res.tail()                                              # doctest: +SKIP
+      layer_min  layer_max  layer_mean  layer_median  p_reached
+node
+995           2          4       3.210           3.0        1.0
+996           2          4       3.280           3.0        1.0
+997           2          4       3.260           3.0        1.0
+998           2          4       3.320           3.0        1.0
+999           2          4       3.195           3.0        1.0
+
+On a chain the default method is exact, whereas `method='legacy'` reports
+traversal too early:
+
+>>> import pandas as pd
+>>> # A chain 0 -> 1 -> 2; weight .15 means p = 0.5 of traversal per step
+>>> edges = pd.DataFrame({'source': [0, 1], 'target': [1, 2],
+...                       'weight': [.15, .15]})
+>>> means = {}
+>>> for method in ('conditioned', 'legacy'):
+...     model = BayesianTraversalModel(edges, seeds=[0], max_steps=30,
+...                                    method=method)
+...     _ = model.run()
+...     means[method] = round(float(model.summary.loc[2, 'layer_mean']), 2)
+>>> means
+{'conditioned': 5.0, 'legacy': 4.77}
