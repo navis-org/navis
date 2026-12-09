@@ -85,7 +85,7 @@ node
 998           2          4       3.320           3.0
 999           2          4       3.195           3.0
 
-### navis.models.BayesianTraversalModel(*args, traversal_func=None, **kwargs)
+### navis.models.BayesianTraversalModel(*args, traversal_func=None, method='conditioned', **kwargs)
 
 *class*
 
@@ -124,21 +124,35 @@ traversal_func :    callable, optional
                     navis.models.network_models.linear_activation_p
                     which will linearly scale probability of traversal
                     from 0 to 100% between edges weights 0 to 0.3.
+method :            "conditioned" | "legacy"
+                    How an edge's traversal is accumulated over time (see
+                    Notes). "legacy" reproduces the model as it was before
+                    navis 1.12 (see Notes for how its summary differs).
 
 Notes
 -----
 This model is a fast, deterministic approximation of the Monte-Carlo
-navis.models.network_models.TraversalModel. For each node it
-propagates the full delivery distribution of every inbound edge (the
-parent's traversal-time distribution convolved with the edge's per-step
-firing probability) and is therefore *exact* for tree-like graphs and for
-single points of reconvergence (e.g. diamonds). It does, however, still
-assume that a node's parents are traversed *independently*. This holds
-whenever the parents' traversal times are independent (as in a diamond),
-but is only an approximation when two or more parents share correlated
-upstream ancestry. In that case the model may slightly mistime the node's
-traversal; use `TraversalModel` (Monte-Carlo) as ground truth if exactness
-matters there.
+navis.models.network_models.TraversalModel.
+
+With `method='conditioned'` (the default) it propagates the full delivery
+distribution of every inbound edge (the parent's traversal-time
+distribution convolved with the edge's per-step firing probability) and is
+*exact* for tree-like graphs and for single points of reconvergence (e.g. diamonds). 
+It does, however, still assume that a node's parents are traversed *independently*,
+and is only an approximation when two or more parents share correlated upstream ancestry:
+on the minimal shared-ancestry graph `0 -> 1 -> {2, 3} -> 4` with a
+per-step traversal probability of 0.5, parents 2 and 3 share node 1's
+random activation time and node 4 is reported ~0.27 layers early.
+
+With `method='legacy'` it additionally treats an edge's firing at each
+step as independent of whether that same edge already failed to fire at
+earlier steps. That over-counts traversal, on the chain `0 -> 1 -> 2` 
+with a per-step traversal probability of 0.5, node 2 is reported ~0.23 layers early. 
+Use it only to reproduce older results. It gives the same traversal-time
+distributions as before 1.12, but the summary is now computed from them
+differently (see below): `layer_mean` and `layer_median` match the old
+values only for nodes with `p_reached` close to 1, and `layer_max` may be
+one lower than before (it used to fall back to `max_steps + 1`).
 
 As with `TraversalModel`, the summary's `layer_min`, `layer_max`,
 `layer_mean` and `layer_median` are conditioned on a node being traversed
@@ -191,3 +205,19 @@ node
 997           2          4       3.260           3.0        1.0
 998           2          4       3.320           3.0        1.0
 999           2          4       3.195           3.0        1.0
+
+On a chain the default method is exact, whereas `method='legacy'` reports
+traversal too early:
+
+>>> import pandas as pd
+>>> # A chain 0 -> 1 -> 2; weight .15 means p = 0.5 of traversal per step
+>>> edges = pd.DataFrame({'source': [0, 1], 'target': [1, 2],
+...                       'weight': [.15, .15]})
+>>> means = {}
+>>> for method in ('conditioned', 'legacy'):
+...     model = BayesianTraversalModel(edges, seeds=[0], max_steps=30,
+...                                    method=method)
+...     _ = model.run()
+...     means[method] = round(float(model.summary.loc[2, 'layer_mean']), 2)
+>>> means
+{'conditioned': 5.0, 'legacy': 4.77}

@@ -608,7 +608,7 @@ Full docstrings: https://navis-org.github.io/navis/llms-full-utility.txt
 Full docstrings: https://navis-org.github.io/navis/llms-full-network-models.txt
 
 - `navis.models.TraversalModel(edges, seeds, source='source', target='target', weights='weight', max_steps=15, traversal_func=None)` - Model for traversing a network starting with given seed nodes.
-- `navis.models.BayesianTraversalModel(*args, traversal_func=None, **kwargs)` - Model for traversing a network starting with given seed nodes.
+- `navis.models.BayesianTraversalModel(*args, traversal_func=None, method='conditioned', **kwargs)` - Model for traversing a network starting with given seed nodes.
 
 ### Interfaces
 
