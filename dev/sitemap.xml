@@ -545,6 +545,10 @@
          <lastmod>2026-12-09</lastmod>
     </url>
     <url>
+         <loc>https://navis-org.github.io/navis/stable/reference/navis/nbl/base/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
          <loc>https://navis-org.github.io/navis/stable/reference/navis/nbl/nblast_funcs/</loc>
          <lastmod>2026-12-09</lastmod>
     </url>
@@ -558,6 +562,10 @@
     </url>
     <url>
          <loc>https://navis-org.github.io/navis/stable/reference/navis/nbl/utils/</loc>
+         <lastmod>2026-12-09</lastmod>
+    </url>
+    <url>
+         <loc>https://navis-org.github.io/navis/stable/reference/navis/nbl/backends/blocks/</loc>
          <lastmod>2026-12-09</lastmod>
     </url>
     <url>

@@ -4110,7 +4110,7 @@ scores :        'forward' | 'mean' | 'min' | 'max' | 'both'
                     target->query scores
                   - 'max' returns the maximum between query->target and
                     target->query scores
-                  - 'both' will return foward and reverse scores as
+                  - 'both' will return forward and reverse scores as
                     multi-index DataFrame
 
 use_alpha :     bool, optional
@@ -4146,6 +4146,8 @@ approx_nn :     bool
                 If True, will use approximate nearest neighbors. This gives
                 a >2X speed up but also produces only approximate scores.
                 Impact depends on the use case - testing highly recommended!
+                Only supported by `backend="builtin"`, which is itself
+                much slower than the default fastcore backend.
 n_cores :       int, optional
                 Max number of cores to use for nblasting. Default is
                 half the available cores.
@@ -4159,11 +4161,13 @@ progress :      bool
                 Whether to show progress bars. This may cause some overhead,
                 so switch off if you don't really need it.
 backend :       str, optional
-                Which NBLAST backend to use. If `None` (default), uses
-                `navis.config.default_nblast_backend` ("builtin"). Set that
-                to "auto" to pick the fastest available backend that supports
-                the request (usually `fastcore`), or pass a
-                name (e.g. "builtin" or "fastcore") to force a backend here.
+                Which NBLAST backend to use. `None` (default) uses
+                `navis.config.default_nblast_backend`, which is "fastcore"
+                (the Rust implementation) unless you change it. The
+                alternative is "builtin", the much slower pure-Python
+                reference implementation and the only one that supports
+                `approx_nn=True`, `smat=None` and custom scoring functions.
+                "auto" picks the fastest backend that supports the request.
 smat_kwargs:    Dictionary with additional parameters passed to scoring
                 functions.
 
@@ -4197,7 +4201,7 @@ Examples
 See Also
 --------
 navis.nblast_allbyall
-            A more efficient way than `nblast(query=x, target=x)`.
+            NBLAST neurons against each other.
 navis.nblast_smart
             A smart(er) NBLAST suited for very large NBLAST.
 navis.synblast
@@ -4282,6 +4286,8 @@ approx_nn :     bool
                 If True, will use approximate nearest neighbors. This gives
                 a >2X speed up but also produces only approximate scores.
                 Impact depends on the use case - testing highly recommended!
+                Only supported by `backend="builtin"`, which is itself
+                much slower than the default fastcore backend.
 precision :     int [16, 32, 64] | str [e.g. "float64"] | np.dtype
                 Precision for scores. Defaults to 64 bit (double) floats.
                 This is useful to reduce the memory footprint for very large
@@ -4294,10 +4300,13 @@ n_cores :       int, optional
 progress :      bool
                 Whether to show progress bars.
 backend :       str, optional
-                Which NBLAST backend to use. If `None` (default), uses
-                `navis.config.default_nblast_backend` ("builtin"). Set that
-                to "auto" to pick the fastest available backend that supports
-                the request.
+                Which NBLAST backend to use. `None` (default) uses
+                `navis.config.default_nblast_backend`, which is "fastcore"
+                (the Rust implementation) unless you change it. The
+                alternative is "builtin", the much slower pure-Python
+                reference implementation and the only one that supports
+                `approx_nn=True`, `smat=None` and custom scoring functions.
+                "auto" picks the fastest backend that supports the request.
 
 Returns
 -------
@@ -4336,7 +4345,7 @@ See Also
 navis.nblast
             The conventional full NBLAST.
 navis.nblast_allbyall
-            A more efficient way than `nblast(query=x, target=x)`.
+            NBLAST neurons against each other.
 navis.synblast
             A synapse-based variant of NBLAST.
 
@@ -4346,7 +4355,10 @@ navis.synblast
 
 All-by-all NBLAST of inputs neurons.
 
-A more efficient way than running `nblast(query=x, target=x)`.
+With the default fastcore backend this is no faster than
+`nblast(query=x, target=x)`, which spots that query and target are the
+very same neuron objects (copies don't count). With `backend="builtin"`
+it is.
 
 Parameters
 ----------
@@ -4391,6 +4403,8 @@ approx_nn :     bool
                 If True, will use approximate nearest neighbors. This gives
                 a >2X speed up but also produces only approximate scores.
                 Impact depends on the use case - testing highly recommended!
+                Only supported by `backend="builtin"`, which is itself
+                much slower than the default fastcore backend.
 precision :     int [16, 32, 64] | str [e.g. "float64"] | np.dtype
                 Precision for scores. Defaults to 64 bit (double) floats.
                 This is useful to reduce the memory footprint for very large
@@ -4401,11 +4415,13 @@ progress :      bool
                 Whether to show progress bars. This cause may some overhead,
                 so switch off if you don't really need it.
 backend :       str, optional
-                Which NBLAST backend to use. If `None` (default), uses
-                `navis.config.default_nblast_backend` ("builtin"). Set that
-                to "auto" to pick the fastest available backend that supports
-                the request (usually `fastcore`), or pass a
-                name (e.g. "builtin" or "fastcore") to force a backend here.
+                Which NBLAST backend to use. `None` (default) uses
+                `navis.config.default_nblast_backend`, which is "fastcore"
+                (the Rust implementation) unless you change it. The
+                alternative is "builtin", the much slower pure-Python
+                reference implementation and the only one that supports
+                `approx_nn=True`, `smat=None` and custom scoring functions.
+                "auto" picks the fastest backend that supports the request.
 smat_kwargs:    Dictionary with additional parameters passed to scoring
                 functions.
 
@@ -4512,7 +4528,9 @@ max_dist :      float | "auto" | None
 precision :     int [16, 32, 64] | str | np.dtype
                 Precision for the returned scores.
 n_cores :       int
-                Number of threads to use.
+                Number of threads to use. Unlike the other NBLAST
+                functions, this always runs on this machine and ignores a
+                cluster set via `navis.set_parallel_backend`.
 progress :      bool
                 Whether to show a progress bar.
 backend :       str, optional
@@ -4788,11 +4806,13 @@ progress :      bool
                 Whether to show progress bars. This may cause some overhead,
                 so switch off if you don't really need it.
 backend :       str, optional
-                Which NBLAST backend to use. If `None` (default), uses
-                `navis.config.default_nblast_backend` ("builtin"). Set that
-                to "auto" to pick the fastest available backend that supports
-                the request (usually `fastcore`), or pass a
-                name (e.g. "builtin" or "fastcore") to force a backend here.
+                Which NBLAST backend to use. `None` (default) uses
+                `navis.config.default_nblast_backend`, which is "fastcore"
+                (the Rust implementation) unless you change it. The
+                alternative is "builtin", the much slower pure-Python
+                reference implementation and the only one that supports
+                `smat=None` and custom scoring functions.
+                "auto" picks the fastest backend that supports the request.
 
 Returns
 -------
