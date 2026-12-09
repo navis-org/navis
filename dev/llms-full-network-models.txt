@@ -138,9 +138,15 @@ whenever the parents' traversal times are independent (as in a diamond),
 but is only an approximation when two or more parents share correlated
 upstream ancestry. In that case the model may slightly mistime the node's
 traversal; use `TraversalModel` (Monte-Carlo) as ground truth if exactness
-matters there. Note also that, as with `TraversalModel`, results near the
-`max_steps` horizon are affected by truncation - increase `max_steps` if a
-node's traversal-time distribution has not effectively converged to 1.
+matters there.
+
+As with `TraversalModel`, the summary's `layer_min`, `layer_max`,
+`layer_mean` and `layer_median` are conditioned on a node being traversed
+within `max_steps`. The `p_reached` column gives the probability of that
+happening. A node with `p_reached < 1` would sometimes be traversed only
+after `max_steps`, so its summary underestimates its traversal time;
+`run()` logs a warning if any such nodes exist. Increase `max_steps` until
+`p_reached` has effectively converged to 1.
 
 Examples
 --------
@@ -159,13 +165,13 @@ Examples
 >>> res = model.run()
 >>> # Get a summary
 >>> model.summary.tail()                                    # doctest: +SKIP
-      layer_min  layer_max  layer_mean  layer_median
+      layer_min  layer_max  layer_mean  layer_median  p_reached
 node
-995           2          2        2.00             2
-996           2          3        2.33             2
-997           2          2        2.00             2
-998           2          2        2.00             2
-999           2          2        2.00             2
+995           2          2        2.00             2        1.0
+996           2          3        2.33             2        1.0
+997           2          2        2.00             2        1.0
+998           2          2        2.00             2        1.0
+999           2          2        2.00             2        1.0
 
 Above Graph was traversed quickly (3 steps max). Let's adjust the
 traversal function:
@@ -178,10 +184,10 @@ traversal function:
 ...                                traversal_func=my_act)
 >>> res = model.run()
 >>> res.tail()                                              # doctest: +SKIP
-      layer_min  layer_max  layer_mean  layer_median
+      layer_min  layer_max  layer_mean  layer_median  p_reached
 node
-995           2          4       3.210           3.0
-996           2          4       3.280           3.0
-997           2          4       3.260           3.0
-998           2          4       3.320           3.0
-999           2          4       3.195           3.0
+995           2          4       3.210           3.0        1.0
+996           2          4       3.280           3.0        1.0
+997           2          4       3.260           3.0        1.0
+998           2          4       3.320           3.0        1.0
+999           2          4       3.195           3.0        1.0
