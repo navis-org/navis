@@ -27,7 +27,11 @@ and add optional dependencies as needed - see the
 > [migration guide](https://navis-org.github.io/navis/migrating_2.0/) for what's
 > new and what you might have to update in your code.
 
-![movie](https://user-images.githubusercontent.com/7161148/114312307-28a72700-9aea-11eb-89a6-ee1d72bfa730.mov)
+<p align="center">
+  <img src="https://github.com/navis-org/navis/raw/master/docs/_static/readme_cx_blink.gif" alt="Central complex neurons appearing one by one, rendered as meshes with NAVis" width="720">
+  <br>
+  <sub>50 central complex cell types, left and right, from the <a href="https://neuprint.janelia.org">male CNS connectome</a>, rendered with NAVis.</sub>
+</p>
 
 ## Fast
 All the expensive parts of NAVis - graph traversal, geodesic distances, NBLAST,
