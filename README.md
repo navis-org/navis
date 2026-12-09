@@ -2,45 +2,78 @@
 
 <img src="https://github.com/navis-org/navis/raw/master/docs/_static/logo_new.png" height="150">
 
-NAVis is a Python 3 library for **N**euron **A**nalysis and **Vis**ualization.
+NAVis is a Python library for **N**euron **A**nalysis and **Vis**ualization.
+Its heavy lifting runs on a compiled Rust core
+([navis-fastcore](https://github.com/schlegelp/fastcore-rs)), so it keeps up
+with connectome-scale data - on a laptop.
 
-## Documentation
 Visit our documentation [here](https://navis-org.github.io/navis/ "NAVis Documentation")!
 
-Using an AI coding assistant? Point it at
-[llms.txt](https://navis-org.github.io/navis/llms.txt) - a condensed index of the
-whole API plus the idioms that are easy to get wrong (brain spaces, units,
-NBLAST preconditions).
-
-## Features
-* **polyglot**: work with and convert between neuron skeletons, meshes, dotprops and images
-* **visualize**: 2D (matplotlib) and 3D (octarine, plotly or k3d) plots
-* **process**: skeletonization, meshing, smoothing, repair, downsampling, etc.
-* **morphometrics**: Strahler analysis, cable length, volume, tortuosity and more
-* **similarity**: compare & cluster by morphology (e.g. NBLAST, persistence or form factor) or connectivity metrics
-* **transform**: move data between template brains (built-in support for HDF5, CMTK, Elastix and landmark-based transforms)
-* **ML-ready**: various utilities for machine learning (e.g. sampling, normalization, augmentation)
-* **remote data**: load neurons directly from [neuPrint](https://neuprint.janelia.org), [neuromorpho.org](http://neuromorpho.org) and other online repositories
-* **model** neurons and networks using the *NEURON* simulator
-* **render**: use Blender 3D for high quality [visualizations](https://youtu.be/wl3sFG7WQJc)
-* **import-export**: read/write SWCs, neuroglancer's ["*precomputed*"](https://github.com/google/neuroglancer/tree/master/src/datasource/precomputed) format, NMX/NML, NRRD, mesh-files and more
-* **R-friendly**: exchange neurons with the [natverse](http://natverse.org) by reading/writing `.rds`/`.rda` files - no R or `rpy2` required
-* **fast**: uses functions compiled in Rust under-the-hood (see [fastcore](https://github.com/schlegelp/fastcore-rs))
-* **scalable**: out-of-the-box support for multiprocessing
-* **extensible**: build your own package on top of navis - see [pymaid](https://pymaid.readthedocs.io/en/latest/) for example
-
 ## Getting started
-See the [documentation](http://navis.readthedocs.io/ "NAVis ReadTheDocs") for detailed installation instructions, tutorials and examples. For the impatient:
+NAVis requires Python 3.11 or later. To install it with all the optional extras:
 
 ```sh
 pip3 install "navis[all]"
 ```
 
-which includes all optional extras providing features and/or performance improvements. If you encounter issues, you may want
-to try a minimal installation and install optional dependencies as needed. Please see the
-[Install Instructions](https://navis-org.github.io/navis/installation/) for a detailed explanation.
+The Rust core ships as prebuilt wheels for macOS, Windows and Linux, so there is
+nothing to compile. If you run into issues, try a minimal install (`pip3 install navis`)
+and add optional dependencies as needed - see the
+[install instructions](https://navis-org.github.io/navis/installation/) for details.
+
+> [!TIP]
+> Coming from NAVis 1.x? Version 2.0 is a lot faster, but it also renames and
+> changes a few things. See the
+> [migration guide](https://navis-org.github.io/navis/migrating_2.0/) for what's
+> new and what you might have to update in your code.
 
 ![movie](https://user-images.githubusercontent.com/7161148/114312307-28a72700-9aea-11eb-89a6-ee1d72bfa730.mov)
+
+## Fast
+All the expensive parts of NAVis - graph traversal, geodesic distances, NBLAST,
+mesh operations and transforms - run in compiled Rust. Look ma, no for-loops! 😉
+
+A few examples:
+
+* **NBLAST**: all-by-all for 160k zebrafish neurons (~25 billion comparisons) in about
+  12 hours
+* **skeletonization**: a 200k-face mesh to skeleton in under 0.1 seconds on a laptop
+* **axon/dendrite split**: a 100k-node skeleton in 0.35 seconds on a laptop
+* **mesh smoothing**: a 1M-face mesh in under 40 milliseconds on a laptop
+
+## AI coding assistants
+Using an AI coding assistant (Claude Code, Cursor, Copilot and co)? Point it at
+[llms.txt](https://navis-org.github.io/navis/llms.txt): a condensed index of the whole
+API plus the things that are easy to get wrong (brain spaces, units, what NBLAST needs),
+with per-section `llms-full-*.txt` files for the complete docstrings. For example, add
+this line to your `CLAUDE.md`, `AGENTS.md` or Cursor rules:
+
+```
+NAVis docs for LLMs: https://navis-org.github.io/navis/llms.txt
+```
+
+## Features
+**Load & convert**
+* **polyglot**: work with and convert between neuron skeletons, meshes, dotprops and images
+* **import-export**: read/write SWCs, neuroglancer's ["*precomputed*"](https://github.com/google/neuroglancer/tree/master/src/datasource/precomputed) format, NMX/NML, NRRD, mesh-files and more
+* **remote data**: load neurons directly from [neuPrint](https://neuprint.janelia.org), [neuromorpho.org](http://neuromorpho.org) and other online repositories
+* **R-friendly**: exchange neurons with the [natverse](http://natverse.org) by reading/writing `.rds`/`.rda` files - no R or `rpy2` required
+
+**Analyze & compare**
+* **process**: skeletonization, meshing, smoothing, repair, downsampling, etc.
+* **morphometrics**: Strahler analysis, cable length, volume, tortuosity and more
+* **similarity**: compare & cluster by morphology (e.g. NBLAST, persistence or form factor) or connectivity metrics
+* **transform**: move data between template brains (built-in support for HDF5, CMTK, Elastix and landmark-based transforms)
+* **machine learning**: utilities to prepare neurons as model inputs (e.g. sampling, normalization, augmentation)
+* **model** neurons and networks using the *NEURON* simulator
+
+**Visualize**
+* **plot**: 2D (matplotlib) and 3D (octarine, plotly or k3d) plots
+* **render**: use Blender 3D for high quality [visualizations](https://youtu.be/wl3sFG7WQJc)
+
+**Scale**
+* **parallel**: out-of-the-box support for multiprocessing - locally or on a cluster (dask, SLURM)
+* **extensible**: build your own package on top of navis - see [pymaid](https://pymaid.readthedocs.io/en/latest/) for example
 
 ## Questions?
 Questions on how to use `navis` are best placed in [discussions](https://github.com/navis-org/navis/discussions). Same goes for cool projects or analyses you made using `navis` -
@@ -49,7 +82,8 @@ we'd love to hear from you!
 ## Changelog
 
 A summary of changes can be found
-[here](https://navis.readthedocs.io/en/latest/source/whats_new.html).
+[here](https://navis-org.github.io/navis/changelog/). If you are upgrading
+from 1.x, see the [migration guide](https://navis-org.github.io/navis/migrating_2.0/).
 
 ## NAVis & friends
 <p align="center">

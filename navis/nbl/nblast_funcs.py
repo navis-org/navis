@@ -342,7 +342,8 @@ def nblast_smart(query: Union[Dotprops, NeuronList],
                     (the Rust implementation) unless you change it. The
                     alternative is "builtin", the much slower pure-Python
                     reference implementation and the only one that supports
-                    `approx_nn=True`, `smat=None` and custom scoring functions.
+                    `approx_nn=True`, `smat=None`, `smat="v1"` and custom
+                    scoring functions.
                     "auto" picks the fastest backend that supports the request.
 
     Returns
@@ -558,7 +559,8 @@ def nblast(query: Union[Dotprops, NeuronList],
                     (the Rust implementation) unless you change it. The
                     alternative is "builtin", the much slower pure-Python
                     reference implementation and the only one that supports
-                    `approx_nn=True`, `smat=None` and custom scoring functions.
+                    `approx_nn=True`, `smat=None`, `smat="v1"` and custom
+                    scoring functions.
                     "auto" picks the fastest backend that supports the request.
     smat_kwargs:    Dictionary with additional parameters passed to scoring
                     functions.
@@ -995,7 +997,8 @@ def nblast_allbyall(x: NeuronList,
                     (the Rust implementation) unless you change it. The
                     alternative is "builtin", the much slower pure-Python
                     reference implementation and the only one that supports
-                    `approx_nn=True`, `smat=None` and custom scoring functions.
+                    `approx_nn=True`, `smat=None`, `smat="v1"` and custom
+                    scoring functions.
                     "auto" picks the fastest backend that supports the request.
     smat_kwargs:    Dictionary with additional parameters passed to scoring
                     functions.

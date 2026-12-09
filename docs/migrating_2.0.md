@@ -198,7 +198,7 @@ outputs, you will have to update them.
 | [`read_precomputed`][navis.read_precomputed] | no longer breaks skeletons into many pieces if edges are stored "child first" |
 | `models.BayesianTraversalModel` | the summary for nodes not reached for certain within `max_steps` has changed, and there is a new `p_reached` column. Use `method="legacy"` to reproduce older results |
 | `parallel=True` | uses `joblib` instead of `pathos` by default |
-| NBLAST functions | run on the much faster fastcore backend by default - locally and on a cluster. Scores can differ by ~1e-4 where a point has two equally close neighbours. `approx_nn=True`, `smat=None` and custom scoring functions now raise an error unless you pass `backend="builtin"` |
+| NBLAST functions | run on the much faster fastcore backend by default - locally and on a cluster. Scores can differ by ~1e-4 where a point has two equally close neighbours. `approx_nn=True`, `smat=None`, `smat="v1"` and custom scoring functions now raise an error unless you pass `backend="builtin"` |
 | [`geodesic_matrix`][navis.geodesic_matrix], [`sholl_analysis`][navis.sholl_analysis], [`make_dotprops`][navis.make_dotprops], [`Voxels`][navis.Voxels] | bug fixes - see the [changelog](changelog.md) |
 
 ### Requirements
@@ -235,7 +235,7 @@ None of these break anything, but they might save you some work:
   one go, so neurons are sent to the workers only once
   ([tutorial](../generated/gallery/6_misc/tutorial_misc_00_multiprocess))
 - [**`set_parallel_backend`**][navis.set_parallel_backend]: run `parallel=True` on
-  `joblib`, a `dask` cluster, SLURM or your own executor
+  `joblib`, a `dask` cluster, SLURM or your own executor - NBLAST included
 - [**`downsample_neuron(..., method="rdp")`**][navis.downsample_neuron]: downsample
   by shape, keeping nodes where the neuron actually bends
 - [**`smooth_skeleton(..., sigma=)`**][navis.smooth_skeleton]: smooth over a distance
