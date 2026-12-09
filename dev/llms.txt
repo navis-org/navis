@@ -4,7 +4,7 @@
 > voxel images and dotprops, with morphometrics, NBLAST, template-brain
 > transforms, connectivity analysis and 2D/3D plotting.
 
-Version: 2.0.0-rc.1
+Version: 2.0.0
 Docs: https://navis-org.github.io/navis/  |  Repo: https://github.com/navis-org/navis
 
 This is the condensed API index: every documented object with its parameter

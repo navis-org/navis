@@ -351,7 +351,7 @@ plt.tight_layout()
 # | Backend | Notes |
 # |---|---|
 # | `fastcore` | The default: NBLAST reimplemented in Rust. Much faster, and uses less memory. |
-# | `builtin` | {{ navis }}' original, pure-Python implementation. Much slower; kept as a reference and for the few options `fastcore` doesn't support: `approx_nn=True`, `smat=None` and custom scoring functions. |
+# | `builtin` | {{ navis }}' original, pure-Python implementation. Much slower; kept as a reference and for the few options `fastcore` doesn't support: `approx_nn=True`, `smat=None`, `smat="v1"` and custom scoring functions. |
 #
 # If you ask for one of those options, `fastcore` raises an error rather than quietly
 # switching to the slower engine. Pass `backend="builtin"` if you really need them:

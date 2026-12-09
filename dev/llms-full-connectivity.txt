@@ -1,4 +1,4 @@
-# navis 2.0.0-rc.1 - Connectivity
+# navis 2.0.0 - Connectivity
 
 Full docstrings for the 'Connectivity' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt

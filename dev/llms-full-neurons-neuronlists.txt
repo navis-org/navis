@@ -1,4 +1,4 @@
-# navis 2.0.0-rc.1 - Neurons & NeuronLists
+# navis 2.0.0 - Neurons & NeuronLists
 
 Full docstrings for the 'Neurons & NeuronLists' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt

@@ -1,4 +1,4 @@
-# navis 2.0.0-rc.1 - Intersection
+# navis 2.0.0 - Intersection
 
 Full docstrings for the 'Intersection' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt

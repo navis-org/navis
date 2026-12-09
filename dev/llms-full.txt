@@ -1,10 +1,10 @@
-# navis 2.0.0-rc.1 - full API reference
+# navis 2.0.0 - full API reference
 
 Every documented object with its complete docstring. This file is large;
 the per-section `llms-full-<section>.txt` files hold the same content split
 by topic, and `https://navis-org.github.io/navis/llms.txt` is the condensed index.
 
-# navis 2.0.0-rc.1 - Neurons & NeuronLists
+# navis 2.0.0 - Neurons & NeuronLists
 
 Full docstrings for the 'Neurons & NeuronLists' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -3291,7 +3291,7 @@ Examples
 3
 
 
-# navis 2.0.0-rc.1 - Visualization
+# navis 2.0.0 - Visualization
 
 Full docstrings for the 'Visualization' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -4710,7 +4710,7 @@ None
             If `inplace=True`.
 
 
-# navis 2.0.0-rc.1 - Neuron Morphology
+# navis 2.0.0 - Neuron Morphology
 
 Full docstrings for the 'Neuron Morphology' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -8878,7 +8878,8 @@ backend :       str, optional
                 (the Rust implementation) unless you change it. The
                 alternative is "builtin", the much slower pure-Python
                 reference implementation and the only one that supports
-                `approx_nn=True`, `smat=None` and custom scoring functions.
+                `approx_nn=True`, `smat=None`, `smat="v1"` and custom
+                scoring functions.
                 "auto" picks the fastest backend that supports the request.
 smat_kwargs:    Dictionary with additional parameters passed to scoring
                 functions.
@@ -9017,7 +9018,8 @@ backend :       str, optional
                 (the Rust implementation) unless you change it. The
                 alternative is "builtin", the much slower pure-Python
                 reference implementation and the only one that supports
-                `approx_nn=True`, `smat=None` and custom scoring functions.
+                `approx_nn=True`, `smat=None`, `smat="v1"` and custom
+                scoring functions.
                 "auto" picks the fastest backend that supports the request.
 
 Returns
@@ -9132,7 +9134,8 @@ backend :       str, optional
                 (the Rust implementation) unless you change it. The
                 alternative is "builtin", the much slower pure-Python
                 reference implementation and the only one that supports
-                `approx_nn=True`, `smat=None` and custom scoring functions.
+                `approx_nn=True`, `smat=None`, `smat="v1"` and custom
+                scoring functions.
                 "auto" picks the fastest backend that supports the request.
 smat_kwargs:    Dictionary with additional parameters passed to scoring
                 functions.
@@ -10544,7 +10547,7 @@ Examples
 56356
 
 
-# navis 2.0.0-rc.1 - Machine Learning
+# navis 2.0.0 - Machine Learning
 
 Full docstrings for the 'Machine Learning' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -11569,7 +11572,7 @@ Examples
 1.0
 
 
-# navis 2.0.0-rc.1 - Intersection
+# navis 2.0.0 - Intersection
 
 Full docstrings for the 'Intersection' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -11710,7 +11713,7 @@ Examples
 >>> m = navis.intersection_matrix(nl, vols, attr='cable_length')
 
 
-# navis 2.0.0-rc.1 - Transforming and Mirroring
+# navis 2.0.0 - Transforming and Mirroring
 
 Full docstrings for the 'Transforming and Mirroring' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -13222,7 +13225,7 @@ Registered mirror transforms.
 Registered bridging transforms.
 
 
-# navis 2.0.0-rc.1 - Connectivity
+# navis 2.0.0 - Connectivity
 
 Full docstrings for the 'Connectivity' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -13507,7 +13510,7 @@ Examples
 >>> scores = navis.synapse_similarity(nl, omega=5000/8, sigma=2000/8)
 
 
-# navis 2.0.0-rc.1 - Import/Export
+# navis 2.0.0 - Import/Export
 
 Full docstrings for the 'Import/Export' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -14884,7 +14887,7 @@ plot3d(nl)
 ```
 
 
-# navis 2.0.0-rc.1 - Utility
+# navis 2.0.0 - Utility
 
 Full docstrings for the 'Utility' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -15628,7 +15631,7 @@ Note that downcasting is lossy - use with care:
 True
 
 
-# navis 2.0.0-rc.1 - Network Models
+# navis 2.0.0 - Network Models
 
 Full docstrings for the 'Network Models' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
@@ -15853,7 +15856,7 @@ traversal too early:
 {'conditioned': 5.0, 'legacy': 4.77}
 
 
-# navis 2.0.0-rc.1 - Interfaces
+# navis 2.0.0 - Interfaces
 
 Full docstrings for the 'Interfaces' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt

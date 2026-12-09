@@ -1,4 +1,4 @@
-# navis 2.0.0-rc.1 - Import/Export
+# navis 2.0.0 - Import/Export
 
 Full docstrings for the 'Import/Export' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt

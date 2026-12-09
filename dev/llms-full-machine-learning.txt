@@ -1,4 +1,4 @@
-# navis 2.0.0-rc.1 - Machine Learning
+# navis 2.0.0 - Machine Learning
 
 Full docstrings for the 'Machine Learning' section of the navis API.
 Index of the whole API: https://navis-org.github.io/navis/llms.txt
