@@ -1,32 +1,53 @@
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <title>NAVis docs</title>
-  <script>
-    // The docs are versioned (`/navis/stable/`, `/navis/dev/`, `/navis/1.12.0/`, ...)
-    // and only the site root redirects to stable/. Send links without a version -
-    // e.g. /navis/changelog/ from before the docs were versioned - to the same
-    // page in the stable docs.
-    (function () {
-      var base = "/navis/";
-      var path = window.location.pathname;
-      if (path.indexOf(base) !== 0) return;
-      var rest = path.slice(base.length);
-      var first = rest.split("/")[0];
-      if (/^(dev|stable|latest|\d+\.\d+.*)$/.test(first)) return;  // a real 404
-      window.location.replace(base + "stable/" + rest + window.location.search + window.location.hash);
-    })();
-  </script>
-  <style>
-    body { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-           max-width: 36em; margin: 15vh auto; padding: 0 1em; color: #333; }
-    a { color: #4051b5; }
-  </style>
-</head>
-<body>
-  <h1>Page not found</h1>
-  <p>This page doesn't exist (anymore). Try the <a href="/navis/stable/">NAVis documentation</a>
-     or search it from there.</p>
-</body>
+  <head>
+    <meta charset="utf-8">
+    <title>navis - page not found</title>
+    <script>
+      // The docs are versioned, so every page lives under a version prefix
+      // (/navis/stable/..., /navis/dev/...). Links made before versioning -
+      // or by hand - point at the unprefixed path and land here. Forward
+      // them to the default version rather than showing a dead end.
+      (function () {
+        var BASE = "/navis/";
+        // Names that always denote a version directory, deployed or not.
+        // Without this, /navis/stable/x before the first release deploy
+        // would be rewritten to the nonsensical /navis/dev/stable/x.
+        var RESERVED = { stable: true, latest: true, dev: true };
+        var path = window.location.pathname;
+        if (path.indexOf(BASE) !== 0) return;
+        var rest = path.slice(BASE.length);
+        var first = rest.split("/")[0];
+        if (!first) return;
+        fetch(BASE + "versions.json")
+          .then(function (response) { return response.json(); })
+          .then(function (versions) {
+            var known = {};
+            versions.forEach(function (entry) {
+              known[entry.version] = true;
+              (entry.aliases || []).forEach(function (a) { known[a] = true; });
+            });
+            // Already inside a version? Then the page really is missing.
+            if (known[first] || RESERVED[first]) return;
+            // Prefer `stable`, but fall back to whatever exists so that a
+            // missing `stable` can't bounce us between 404s forever.
+            var target = known["stable"] ? "stable" : (versions[0] || {}).version;
+            if (!target || target === first) return;
+            window.location.replace(
+              BASE + target + "/" + rest +
+              window.location.search + window.location.hash
+            );
+          })
+          .catch(function () { /* leave the 404 as it is */ });
+      })();
+    </script>
+  </head>
+  <body>
+    <h1>Page not found</h1>
+    <p>
+      This page may have moved into a versioned path.
+      Try the <a href="/navis/stable/">current documentation</a>
+      or the <a href="/navis/dev/">development version</a>.
+    </p>
+  </body>
 </html>
