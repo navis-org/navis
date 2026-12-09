@@ -147,6 +147,7 @@ These are not renames - the same call returns something different than it did in
 | [`plot2d`][navis.plot2d] with meshes | real back-face culling and depth ordering; `plot2d(method="2d")` no longer collapses a mesh into a silhouette |
 | `parallel=True` | defaults to the `joblib` backend rather than `pathos` |
 | [`read_precomputed`][navis.read_precomputed] | edges are oriented by traversal, so skeletons written "child first" no longer shatter |
+| `models.BayesianTraversalModel` summary | for nodes not reached for certain within `max_steps`, the layer statistics now count only the cases where the node is reached (as `TraversalModel` does); `layer_max` no longer falls back to `max_steps + 1`; new `p_reached` column. `layer_mean` and `layer_median` are unchanged for nodes reached for certain |
 | [`geodesic_matrix`][navis.geodesic_matrix], `segment_analysis`, `sholl_analysis`, `make_dotprops`, [`Voxels`][navis.Voxels] | see the fixes below - each was returning something wrong |
 
 ### Requirements
