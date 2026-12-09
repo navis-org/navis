@@ -354,8 +354,8 @@ def prune_twigs(
     >>> import navis
     >>> n = navis.example_neurons(1)
     >>> # Example neurons are in 8x8x8nm units...
-    >>> n.units
-    <Quantity(8, 'nanometer')>
+    >>> print(n.units)
+    8 nanometer
     >>> # ... therefore we can use units for `min_length`
     >>> n_pr = navis.prune_twigs(n,
     ...                          min_length='5 microns',

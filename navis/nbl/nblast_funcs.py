@@ -362,8 +362,8 @@ def nblast_smart(query: Union[Dotprops, NeuronList],
     --------
     >>> import navis
     >>> nl = navis.example_neurons(n=5)
-    >>> nl.units
-    <Quantity([8 8 8 8 8], 'nanometer')>
+    >>> print(nl.units)
+    [8 8 8 8 8] nanometer
     >>> # Convert to microns
     >>> nl_um = nl * (8 / 1000)
     >>> # Convert to dotprops
@@ -548,8 +548,8 @@ def nblast(query: Union[Dotprops, NeuronList],
     --------
     >>> import navis
     >>> nl = navis.example_neurons(n=5)
-    >>> nl.units
-    <Quantity([8 8 8 8 8], 'nanometer')>
+    >>> print(nl.units)
+    [8 8 8 8 8] nanometer
     >>> # Convert to microns
     >>> nl_um = nl * (8 / 1000)
     >>> # Convert to dotprops
@@ -970,8 +970,8 @@ def nblast_allbyall(x: NeuronList,
     --------
     >>> import navis
     >>> nl = navis.example_neurons(n=5)
-    >>> nl.units
-    <Quantity([8 8 8 8 8], 'nanometer')>
+    >>> print(nl.units)
+    [8 8 8 8 8] nanometer
     >>> # Convert to microns
     >>> nl_um = nl * (8 / 1000)
     >>> # Make dotprops

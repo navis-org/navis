@@ -778,3 +778,22 @@ def test_parquet_read_foreign_neurarrow():
         # Without per-neuron meta data, scanning falls back to the ID column
         assert set(navis.scan_parquet(filepath).id) == {7, 9}
         assert len(navis.read_parquet(filepath, subset=[9])) == 1
+
+
+def test_nml_float_tree_id(tmp_path):
+    """Tree IDs are kept as written - pyKNOSSOS, for one, writes id="1.0"."""
+    nml = """<things>
+<thing id="1.0" name="tree">
+<nodes>
+<node id="1" x="0" y="0" z="0" radius="1"/>
+<node id="2" x="1" y="0" z="0" radius="1"/>
+</nodes>
+<edges><edge source="1" target="2"/></edges>
+</thing>
+</things>"""
+    f = tmp_path / "tree.nml"
+    f.write_text(nml)
+
+    n = navis.read_nml(f)
+    assert n.n_nodes == 2
+    assert n.id == "1.0"
