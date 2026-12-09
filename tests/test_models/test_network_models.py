@@ -106,9 +106,11 @@ def _exact_layer_means(edges, seeds, p, max_steps):
 
     Steps the distribution over sets of traversed nodes: seeds are traversed at
     layer 1 and at layer `i` every edge from a traversed to an untraversed node
-    fires independently with probability `p`. Like
-    `BayesianTraversalModel.make_summary`, probability mass beyond `max_steps`
-    is dropped. Exponential in the number of edges, so tiny graphs only.
+    fires independently with probability `p`. Probability mass beyond
+    `max_steps` is dropped (not renormalised like
+    `BayesianTraversalModel.make_summary`), so use a `max_steps` large enough
+    for that mass to be negligible. Exponential in the number of edges, so
+    tiny graphs only.
     """
     src, tgt = edges['source'].values, edges['target'].values
     states = {frozenset(seeds): 1.}
@@ -207,13 +209,15 @@ def test_bayesian_summary_conditioned_on_reach(caplog):
     assert s.loc[0].tolist() == [1, 1, 1, 1, 1]
 
 
-def test_bayesian_no_warning_when_certain(caplog):
+@pytest.mark.parametrize('method', METHODS)
+def test_bayesian_no_warning_when_certain(caplog, method):
     """No truncation warning if every traversed node is traversed for sure."""
     G = nx.path_graph(5, create_using=nx.DiGraph)
     edges = nx.to_pandas_edgelist(G)
     edges['weight'] = 1.
 
-    model = BayesianTraversalModel(edges, seeds=[0], max_steps=5)
+    model = BayesianTraversalModel(edges, seeds=[0], max_steps=5,
+                                   method=method)
     with caplog.at_level('WARNING'):
         model.run()
     assert 'max_steps' not in caplog.text

@@ -380,7 +380,7 @@ class BayesianTraversalModel(TraversalModel):
     method :            "conditioned" | "legacy"
                         How an edge's traversal is accumulated over time (see
                         Notes). "legacy" reproduces the model as it was before
-                        navis 1.12.
+                        navis 1.12 (see Notes for how its summary differs).
 
     Notes
     -----
@@ -401,7 +401,11 @@ class BayesianTraversalModel(TraversalModel):
     step as independent of whether that same edge already failed to fire at
     earlier steps. That over-counts traversal, on the chain `0 -> 1 -> 2` 
     with a per-step traversal probability of 0.5, node 2 is reported ~0.23 layers early. 
-    Use it only to reproduce older results.
+    Use it only to reproduce older results. It gives the same traversal-time
+    distributions as before 1.12, but the summary is now computed from them
+    differently (see below): `layer_mean` and `layer_median` match the old
+    values only for nodes with `p_reached` close to 1, and `layer_max` may be
+    one lower than before (it used to fall back to `max_steps + 1`).
 
     As with `TraversalModel`, the summary's `layer_min`, `layer_max`,
     `layer_mean` and `layer_median` are conditioned on a node being traversed
