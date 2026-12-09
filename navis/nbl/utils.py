@@ -334,7 +334,8 @@ def update_scores(queries, targets, scores_ex, nblast_func, **kwargs):
     ...                                   scores_ex=scores.iloc[:3, 2:],
     ...                                   nblast_func=navis.nblast,
     ...                                   n_cores=1)
-    >>> bool(np.all(scores == scores2))
+    >>> # Equal up to rounding (an all-by-all adds up in a different order)
+    >>> bool(np.allclose(scores, scores2))
     True
 
     """
