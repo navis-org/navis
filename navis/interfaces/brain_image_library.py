@@ -63,7 +63,12 @@ DOWNLOAD_URL = "https://download.brainimagelibrary.org"
 # All BIL directories are of the form "/bil/data/<c1c2>/<c3c4>/<submission id>"
 BIL_PREFIX = "/bil/data/"
 
-TIMEOUT = 60
+# (connect, read) timeouts in seconds. A healthy server connects in well under a
+# second, so a short connect timeout costs nothing - but with the session's
+# retries it decides how long an unreachable server keeps you waiting: 4
+# attempts x 5 s instead of 4 x 60 s. The read timeout stays generous for big
+# directory listings and slow downloads.
+TIMEOUT = (5, 60)
 
 # Guardrails. These are module-level so that power users can adjust them.
 # `list_files` refuses to crawl datasets larger than this without `force=True`:
