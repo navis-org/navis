@@ -20,6 +20,17 @@ pip uninstall navis -y
 pip install git+https://github.com/navis-org/navis@master
 ```
 
+##### Additions
+- [`plot2d`][navis.plot2d]`(method="2d")` has a new shading mode, `mesh_shade="depth"`: shading and outlines come from a depth image, so meshes (and skeletons with `radius`) occlude each other correctly at every pixel and get a thin dark outline where one branch passes in front of another
+
+##### Improvements
+- [`tree2meshneuron`][navis.conversion.tree2meshneuron] is about 10x faster, and with it plotting skeletons with `radius=True` wherever that draws them as meshes
+- [`tree2meshneuron`][navis.conversion.tree2meshneuron] now closes the ends of the tubes, which makes for watertight meshes and no more hollow tips in 3D plots with `radius=True`; use `caps=False` for the old, open tubes. Note that the order of the faces has changed too
+
+##### Fixes
+- [`tree2meshneuron`][navis.conversion.tree2meshneuron]: isolated nodes no longer shift the `vertex_map`, which put per-node colors on the wrong vertices
+- tube meshes for skeletons (`tree2meshneuron` and `radius=True`) now have exactly the radius they should - they used to be up to 18% too thin, and collapsed to a line for neurites starting with duplicate points
+
 ## Version `2.0.0` { data-toc-label="2.0.0" }
 _Date: 09/12/26_
 
