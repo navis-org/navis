@@ -597,7 +597,7 @@ def fibonacci_sphere(samples: int = 1, randomize: bool = True) -> list:
     return np.array(points)
 
 
-def make_tube(segments, radii=1.0, tube_points=8, use_normals=True):
+def make_tube(segments, radii=1.0, tube_points=8, use_normals=True, caps=False):
     """Generate tube mesh (vertices + faces) from lines.
 
     This code was modified from the vispy library.
@@ -605,15 +605,19 @@ def make_tube(segments, radii=1.0, tube_points=8, use_normals=True):
     Parameters
     ----------
     segments :      list
-                    List of lists of x/y/z coordinates.
-    radii :         float | list of floats
-                    Either a single radius used for all nodes or list of lists of
+                    List of lists of x/y/z coordinates. Segments with just a
+                    single point are skipped.
+    radii :         float | list of floats | list of lists of floats
+                    Either a single radius used for all nodes, one radius per
+                    segment or one radius per point, i.e. a list of lists of
                     floats with the same shape as `segments`.
     tube_points :   int
                     Number of points making up the circle of the cross-section
                     of the tube.
     use_normals :   bool
-                    If True will rotate tube along it's curvature.
+                    If True will rotate tube along its curvature.
+    caps :          bool
+                    If True will close both ends of each tube.
 
     Returns
     -------
@@ -637,7 +641,11 @@ def make_tube(segments, radii=1.0, tube_points=8, use_normals=True):
     else:
         # each segment can have either one radius or one per point
         radius = np.concatenate(
-            [np.broadcast_to(radii[i], n) for i, n in zip(keep, lengths)]
+            [
+                # `broadcast_to` is slow, so only use it if there is a need to
+                r if np.ndim(r) and len(r) == n else np.broadcast_to(r, n)
+                for r, n in zip((radii[i] for i in keep), lengths.tolist())
+            ]
         ).astype(np.float64)
 
     if use_normals:
@@ -657,14 +665,18 @@ def make_tube(segments, radii=1.0, tube_points=8, use_normals=True):
     after = np.roll(here, -1)
     a, d = start + here, start + after
     b, c = a + tube_points, d + tube_points
-    faces = np.concatenate(
-        [np.stack([a, b, d], axis=-1), np.stack([b, c, d], axis=-1)]
-    )
-    # keep the faces of each segment together
-    segment = np.repeat(np.arange(len(keep)), lengths - 1)
-    faces = faces[np.argsort(np.tile(segment, 2), kind="stable")]
+    faces = np.stack([a, b, d, b, c, d], axis=-1).reshape(-1, 3)
 
-    return vertices, faces.reshape(-1, 3)
+    if caps:
+        # Close the first and last ring with a fan of triangles. They have to face
+        # in opposite directions for both of them to face outwards.
+        k = np.arange(1, tube_points - 1)
+        fan = np.stack([np.zeros_like(k), k, k + 1], axis=-1)
+        front = first[:, None, None] * tube_points + fan
+        back = last[:, None, None] * tube_points + fan[:, ::-1]
+        faces = np.concatenate([faces, front.reshape(-1, 3), back.reshape(-1, 3)])
+
+    return vertices, faces
 
 
 def _tube_frames(points, first, last):
@@ -694,9 +706,19 @@ def _tube_frames(points, first, last):
     tangents[first] = points[first + 1] - points[first]
     tangents[last] = points[last] - points[last - 1]
 
-    # Duplicate points and U-turns have no direction. Any will do, but without one
-    # the tube would collapse.
-    tangents[(tangents == 0).all(axis=1)] = (1, 0, 0)
+    # Duplicate points and the tips of U-turns have no direction of their own: use that
+    # of the closest point before or, failing that, after them on the same line
+    known = (tangents != 0).any(axis=1)
+    if not known.all():
+        ix = np.arange(len(points))
+        lengths = last - first + 1
+        before = np.maximum.accumulate(np.where(known, ix, -1))
+        after = np.minimum.accumulate(np.where(known, ix, len(ix))[::-1])[::-1]
+        source = np.where(before >= np.repeat(first, lengths), before, after)
+        # all points of the line are the same
+        nowhere = source > np.repeat(last, lengths)
+        tangents = tangents[np.where(nowhere, 0, source)]
+        tangents[nowhere] = (1, 0, 0)
     tangents = _normalize(tangents)
 
     # Initial normals: perpendicular to the tangent, built from its smallest component
@@ -707,11 +729,16 @@ def _tube_frames(points, first, last):
 
     # Axis and angle of the turn from each point to the next
     axes = np.cross(tangents[:-1], tangents[1:])
-    norms = np.linalg.norm(axes, axis=1)
-    turns = norms > epsilon
-    axes[turns] /= norms[turns, None]
-    cos = np.clip(np.sum(tangents[:-1] * tangents[1:], axis=1), -1, 1)
-    sin = np.sqrt(1 - cos**2)
+    sin = np.linalg.norm(axes, axis=1)
+    cos = np.sum(tangents[:-1] * tangents[1:], axis=1)
+    turns = sin > epsilon
+    axes[turns] /= sin[turns, None]
+
+    # Lines that double back on themselves must not turn the tube around: that would
+    # connect opposite sides of the rings and pinch it. Keep the rings as they are.
+    reversals = np.r_[0, np.cumsum(~turns & (cos < 0))]
+    reversals -= np.repeat(reversals[first], last - first + 1)
+    sides = np.where(reversals % 2, -1, 1)
 
     # Each normal depends on the previous one, so this has to be a loop. Plain
     # floats are a lot faster than calling numpy for one vector at a time.
@@ -732,4 +759,4 @@ def _tube_frames(points, first, last):
             normals.append((nx, ny, nz))
     normals = np.array(normals)
 
-    return normals, np.cross(tangents, normals)
+    return normals, np.cross(tangents, normals) * sides[:, None]

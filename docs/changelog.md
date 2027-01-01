@@ -25,6 +25,7 @@ pip install git+https://github.com/navis-org/navis@master
 
 ##### Improvements
 - [`tree2meshneuron`][navis.conversion.tree2meshneuron] is about 10x faster, and with it plotting skeletons with `radius=True` wherever that draws them as meshes
+- [`tree2meshneuron`][navis.conversion.tree2meshneuron] now closes the ends of the tubes, which makes for watertight meshes and no more hollow tips in 3D plots with `radius=True`; use `caps=False` for the old, open tubes. Note that the order of the faces has changed too
 
 ##### Fixes
 - [`tree2meshneuron`][navis.conversion.tree2meshneuron]: isolated nodes no longer shift the `vertex_map`, which put per-node colors on the wrong vertices

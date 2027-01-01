@@ -942,6 +942,44 @@ def test_make_tube_has_the_right_radius(line):
     assert np.allclose(np.linalg.norm(spokes, axis=-1), 2)
 
 
+@pytest.mark.parametrize("direction", [(1, 0, 0), (-1, 0, 0), (0, 1, 0), (1, 2, 3)])
+@pytest.mark.parametrize(
+    "steps",
+    [
+        (0, 0, 10),
+        (0, 10, 10),
+        (0, 5, 5, 5, 10),
+        (0, 0, 0, 5, 5, 5, 10, 10, 10),
+        (0, 5, 10, 5, 0),  # U-turn
+        (0, 5, 10, 10, 5, 0),  # U-turn with a duplicate at the tip
+    ],
+)
+def test_make_tube_survives_duplicates_and_turns(steps, direction):
+    """Straight lines make straight tubes: same ring everywhere, at a right angle."""
+    direction = np.array(direction) / np.linalg.norm(direction)
+    line = np.outer(steps, direction)
+    # a second line must not lend its direction to the first, or the other way round
+    other = np.array([(0, 0, 0), (0, 0, 0), (0, 0, 7.0)])
+    for lines, at in (([line, other], 0), ([other, line], len(other) * 8)):
+        verts = make_tube(lines, 2)[0][at : at + len(line) * 8]
+        spokes = verts.reshape(len(line), 8, 3) - line[:, None]
+        assert np.allclose(np.linalg.norm(spokes, axis=-1), 2)
+        assert np.allclose(spokes @ direction, 0)
+        assert np.allclose(spokes, spokes[0])
+
+
+def test_make_tube_all_points_the_same():
+    verts, _ = make_tube([np.ones((3, 3))], 2)
+    assert np.allclose(np.linalg.norm(verts - 1, axis=-1), 2)
+
+
+def test_tree2meshneuron_duplicate_node_ids():
+    n = _skeleton_from([(0, 0, 0), (9, 0, 0), (18, 0, 0), (9, 9, 0)], [-1, 0, 1, 1])
+    n.nodes["node_id"] = [0, 1, 2, 2]
+    mesh = navis.conversion.tree2meshneuron(n)
+    assert len(mesh.vertex_map) == len(mesh.vertices) > 0
+
+
 @pytest.mark.parametrize("use_normals", [True, False])
 def test_make_tube_segments_do_not_affect_each_other(use_normals):
     lines, radii = _walks([2, 3, 1, 40, 2])
@@ -977,6 +1015,54 @@ def test_tree2meshneuron_vertex_map_skips_isolated_nodes():
     mesh = navis.conversion.tree2meshneuron(n)
     assert len(mesh.vertex_map) == len(mesh.vertices)
     assert set(mesh.vertex_map) == {2, 3}
+
+
+def test_make_tube_caps_close_the_ends():
+    trimesh = pytest.importorskip("trimesh")
+    lines, _ = _walks([2, 1, 5])
+    lines = [line + 100 * i for i, line in enumerate(lines)]
+    is_closed = []
+    for caps in (False, True):
+        verts, faces = make_tube(lines, 0.1, caps=caps)
+        mesh = trimesh.Trimesh(verts, faces, process=False)
+        assert mesh.is_winding_consistent
+        is_closed.append(mesh.is_watertight)
+    assert is_closed == [False, True]
+
+
+def test_tree2meshneuron_is_watertight_by_default(skeleton):
+    assert navis.conversion.tree2meshneuron(skeleton).trimesh.is_watertight
+    assert not navis.conversion.tree2meshneuron(skeleton, caps=False).trimesh.is_watertight
+
+
+@pytest.mark.parametrize("method", ["2d", "3d"])
+def test_plot2d_radius_with_only_isolated_nodes(method):
+    """There is no tube to draw here, but that must not be an error."""
+    n = _skeleton_from([(0, 0, 0), (50, 0, 0)], [-1, -1])
+    mesh = navis.conversion.tree2meshneuron(n)
+    assert len(mesh.vertices) == len(mesh.vertex_map) == 0
+
+    shade = "depth" if method == "2d" else False
+    fig, ax = navis.plot2d(
+        n, method=method, radius=True, soma=False, mesh_shade=shade
+    )
+    fig.canvas.draw()
+    if method == "2d":
+        box = _depth_layers(ax)[0].get_data_bbox()
+        assert np.allclose([box.x0, box.x1], [-3, 53], atol=0.2)
+    plt.close(fig)
+
+
+def test_plot2d_3d_isolated_nodes_keep_their_connectors():
+    import pandas as pd
+
+    n = _skeleton_from([(0, 0, 0), (50, 0, 0)], [-1, -1])
+    n.connectors = pd.DataFrame(
+        dict(connector_id=[0], node_id=[0], type=["pre"], x=[1.0], y=[2.0], z=[3.0])
+    )
+    fig, ax = navis.plot2d(n, method="3d", radius=True, connectors=True, soma=False)
+    assert len(ax.collections) == 1
+    plt.close(fig)
 
 
 @pytest.mark.parametrize("extra", [1e6, np.nan])

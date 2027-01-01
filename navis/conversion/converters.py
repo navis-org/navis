@@ -964,7 +964,8 @@ def tree2meshneuron(x: 'core.Skeleton',
                     tube_points: int = 8,
                     radius_scale_factor: float = 1,
                     use_normals: bool = True,
-                    warn_missing_radii: bool = True
+                    warn_missing_radii: bool = True,
+                    caps: bool = True
                     ) -> 'core.Mesh':
     """Convert Skeleton to Mesh.
 
@@ -984,10 +985,15 @@ def tree2meshneuron(x: 'core.Skeleton',
                     If True will rotate tube along its curvature.
     warn_missing_radii : bool
                     Whether to warn if radii are missing or <= 0.
+    caps :          bool
+                    Whether to close the ends of the tubes. If False, you can
+                    look into them and the mesh is not watertight.
 
     Returns
     -------
     Mesh
+                    Isolated nodes (i.e. without parent or children) are not
+                    part of the mesh.
                     Data tables (e.g. `connectors`) are not carried over from
                     the input neuron.
 
@@ -1006,25 +1012,29 @@ def tree2meshneuron(x: 'core.Skeleton',
     if not isinstance(x, core.Skeleton):
         raise TypeError(f'Expected Skeleton, got "{type(x)}"')
 
-    # Map segments of node IDs to segments of node indices
-    id2ix = dict(zip(x.nodes.node_id, np.arange(len(x.nodes))))
-    # Isolated nodes have no tube, so they must not end up in the vertex map either
-    segments = [np.array([id2ix[n] for n in seg]) for seg in x.segments if len(seg) > 1]
+    # Map all nodes along the segments to their indices. Isolated nodes don't have a
+    # tube, so they must not end up in the vertex map either.
+    segments = [seg for seg in x.segments if len(seg) > 1]
+    # Note: a dictionary because, unlike a pandas index, it can deal with duplicate IDs
+    id2ix = dict(zip(x.nodes.node_id, range(len(x.nodes))))
+    nodes = np.array([id2ix[n] for seg in segments for n in seg], dtype=int)
 
     # Note that we are treating missing radii as "0"
-    radii_map = x.nodes.radius.fillna(0).values
-    if warn_missing_radii and (radii_map <= 0).any():
+    radii = x.nodes.radius.fillna(0).values
+    if warn_missing_radii and (radii <= 0).any():
         logger.warning('At least some radii are missing or <= 0. Mesh may look funny.')
 
-    # Map radii onto segments
-    radii = [radii_map[seg] * radius_scale_factor for seg in segments]
-    co_map = x.nodes[['x', 'y', 'z']].values
-    seg_points = [co_map[seg] for seg in segments]
+    # Look everything up in one go, then cut it into segments
+    radii = radii[nodes] * radius_scale_factor
+    points = x.nodes[['x', 'y', 'z']].values[nodes]
+    ends = np.cumsum([len(seg) for seg in segments]).tolist()
+    slices = [slice(a, b) for a, b in zip([0, *ends], ends)]
 
-    vertices, faces = make_tube(seg_points,
-                                radii=radii,
+    vertices, faces = make_tube([points[s] for s in slices],
+                                radii=[radii[s] for s in slices],
                                 tube_points=tube_points,
-                                use_normals=use_normals)
+                                use_normals=use_normals,
+                                caps=caps)
 
     # Note: the `process=False` is necessary to not break correspondence
     # by e.g. merging duplicate vertices
@@ -1034,6 +1044,6 @@ def tree2meshneuron(x: 'core.Skeleton',
 
     # For each vertex, track the original node: the first `tube_points` vertices
     # correspond to the first node of the first segment and so on.
-    m.vertex_map = np.concatenate([np.repeat(seg, tube_points) for seg in segments])
+    m.vertex_map = np.repeat(nodes, tube_points)
 
     return m

@@ -919,6 +919,12 @@ def plot2d(
                         warn_missing_radii=False,
                         radius_scale_factor=settings.get("linewidth", 1),
                     )
+                    if not len(_neuron.faces):
+                        logger.warning(
+                            f"Skipping Skeleton w/o connected nodes: {neuron.label}"
+                        )
+                        _plot_connectors(neuron, neuron_cmap[i], ax, settings)
+                        continue
                     _neuron.connectors = neuron.connectors
                     neuron = _neuron
 
@@ -2558,60 +2564,32 @@ def _in_depth_layer(settings, radius):
 
 
 def _closed_tubes(neuron, scale):
-    """Tube mesh without the gaps that `tree2meshneuron` leaves.
-
-    Its tubes are open at the ends, which shows wherever a neurite points at the
-    viewer, and nodes without any neighbours are missing.
+    """Closed tube mesh, plus a ball for each node without any neighbours.
 
     Returns vertices, faces and the index of the node each vertex belongs to.
     """
-    node_ids = neuron.nodes.node_id.values
-    coords = neuron.nodes[["x", "y", "z"]].values.astype(float)
-    radii = neuron.nodes.radius.fillna(0).values * scale
-    sorter = np.argsort(node_ids)
+    mesh = conversion.tree2meshneuron(
+        neuron, warn_missing_radii=False, radius_scale_factor=scale, caps=True
+    )
+    vertices, faces, nodes = mesh.vertices, mesh.faces, mesh.vertex_map
 
-    def index(ids):
-        return sorter[np.searchsorted(node_ids, ids, sorter=sorter)]
+    isolated = [seg[0] for seg in neuron.segments if len(seg) == 1]
+    if isolated:
+        isolated = np.flatnonzero(neuron.nodes.node_id.isin(isolated))
+        coords = neuron.nodes[["x", "y", "z"]].values[isolated]
+        radii = neuron.nodes.radius.fillna(0).values[isolated] * scale
 
-    segments = [seg for seg in neuron.segments if len(seg) > 1]
-    vertices, faces, nodes = [], [], []
-    if segments:
-        n = 8  # points per ring
-        mesh = conversion.tree2meshneuron(
-            neuron, tube_points=n, warn_missing_radii=False, radius_scale_factor=scale
-        )
-        rings = mesh.vertex_map[::n]  # the node at the centre of each ring
-        last = np.cumsum([len(seg) for seg in segments]) - 1
-        first = np.r_[0, last[:-1] + 1]
-
-        # One fan of triangles per end, around a new vertex at the node itself
-        ends = np.r_[first, last]
-        here = np.arange(n)
-        after = np.roll(here, -1)
-        a = ends[:, None] * n + here
-        b = ends[:, None] * n + after
-        centres = np.broadcast_to(
-            len(mesh.vertices) + np.arange(len(ends))[:, None], a.shape
-        )
-        caps = np.stack([a, b, centres], axis=-1)
-        # both ends have to face outwards
-        caps[len(first):] = caps[len(first):, :, [1, 0, 2]]
-
-        vertices += [mesh.vertices, coords[rings[ends]]]
-        faces += [mesh.faces, caps.reshape(-1, 3)]
-        nodes += [mesh.vertex_map, rings[ends]]
-
-    single = index([seg[0] for seg in neuron.segments if len(seg) == 1])
-    if len(single):
         ball = tm.creation.icosphere(subdivisions=2)
         k = len(ball.vertices)
-        balls = ball.vertices * radii[single, None, None] + coords[single, None]
-        offset = sum(len(v) for v in vertices) + np.arange(len(single)) * k
-        vertices.append(balls.reshape(-1, 3))
-        faces.append((ball.faces + offset[:, None, None]).reshape(-1, 3))
-        nodes.append(np.repeat(single, k))
+        balls = ball.vertices * radii[:, None, None] + coords[:, None]
+        offsets = len(vertices) + np.arange(len(isolated)) * k
+        vertices = np.concatenate([vertices, balls.reshape(-1, 3)])
+        faces = np.concatenate(
+            [faces, (ball.faces + offsets[:, None, None]).reshape(-1, 3)]
+        )
+        nodes = np.concatenate([nodes, np.repeat(isolated, k)])
 
-    return np.concatenate(vertices), np.concatenate(faces), np.concatenate(nodes)
+    return vertices, faces, nodes
 
 
 def _plot_tube(neuron, color, ax, settings, label):
