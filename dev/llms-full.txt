@@ -2853,7 +2853,7 @@ Examples
 >>> sk.n_nodes > 0
 True
 
-### navis.conversion.tree2meshneuron(x, tube_points=8, radius_scale_factor=1, use_normals=True, warn_missing_radii=True)
+### navis.conversion.tree2meshneuron(x, tube_points=8, radius_scale_factor=1, use_normals=True, warn_missing_radii=True, caps=True)
 
 *function*
 
@@ -2875,6 +2875,9 @@ use_normals :   bool
                 If True will rotate tube along its curvature.
 warn_missing_radii : bool
                 Whether to warn if radii are missing or <= 0.
+caps :          bool
+                Whether to close the ends of the tubes. If False, you can
+                look into them and the mesh is not watertight.
 parallel :      bool
                 If True and input is NeuronList, distribute the
                 work across multiple processes. See
@@ -2899,6 +2902,8 @@ omit_failures : bool
 Returns
 -------
 Mesh
+                Isolated nodes (i.e. without parent or children) are not
+                part of the mesh.
                 Data tables (e.g. `connectors`) are not carried over from
                 the input neuron.
 
@@ -3959,11 +3964,29 @@ mesh_shade :        bool | str | dict, default=False
                       - `"rim"`: diffuse plus a bright rim at grazing angles
                       - `"ghost"`: opacity from the grazing angle instead of
                         brightness, so a neuron inside a neuropil stays visible
+                      - `"depth"`: shading from a depth image instead of from
+                        the faces. Neurons occlude each other correctly at every
+                        pixel, and get a thin dark outline wherever one branch
+                        passes in front of another
+
+                    `"depth"` is rendered as an image each time the figure is
+                    drawn, at the resolution of the output - so it stays sharp
+                    when you zoom or save at a higher `dpi`, but ends up as an
+                    embedded image in vector formats. It also covers
+                    `Skeletons` drawn with `radius` (and their somata); neurites
+                    drawn as lines are not part of the image and sit below any
+                    `Meshes`. `depth_sort` and `halo` have no effect on it.
 
                     Pass a dict to tune it, e.g.
                     `mesh_shade={"mode": "lambert", "ambient": .4}`; `light` is
                     a direction in view space (x right, y up, z at the viewer)
-                    and `strength` scales the "rim" and "ghost" terms.
+                    and `strength` scales the "rim" and "ghost" terms. For
+                    "depth", `strength` is how quickly surfaces darken with
+                    their slope and `light` is not used. It also understands
+                    `depth_cue` (0-1, default 0.4: how far distant surfaces fade
+                    into the background; off with `depth_coloring`), `smooth`
+                    (default True; False shows the facets of the mesh) and
+                    `supersample` (default 2; higher means smoother edges).
 
                     The 3d methods only understand `True`/`False`, and there it
                     covers everything that is real geometry: `Meshes`, somata and

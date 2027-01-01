@@ -315,7 +315,7 @@ Full docstrings: https://navis-org.github.io/navis/llms-full-neurons-neuronlists
 - `navis.voxelize(x, pitch, bounds=None, counts=False, vectors=False, alphas=False, smooth=0)` - Turn neuron into voxels.
 - `navis.conversion.voxels2mesh(vox, spacing='auto', step_size=1, smooth=True, chunk_size=None, pad_chunks=None, merge_fragments=None, progress=None)` - Generate mesh from voxels.
 - `navis.conversion.voxels2skeleton(vox, method='wavefront', spacing='auto', heal=False, **kwargs)` - Turn voxels into a skeleton.
-- `navis.conversion.tree2meshneuron(x, tube_points=8, radius_scale_factor=1, use_normals=True, warn_missing_radii=True)` - Convert Skeleton to Mesh.
+- `navis.conversion.tree2meshneuron(x, tube_points=8, radius_scale_factor=1, use_normals=True, warn_missing_radii=True, caps=True)` - Convert Skeleton to Mesh.
 
 #### NeuronList methods
 

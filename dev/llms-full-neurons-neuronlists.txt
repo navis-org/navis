@@ -2847,7 +2847,7 @@ Examples
 >>> sk.n_nodes > 0
 True
 
-### navis.conversion.tree2meshneuron(x, tube_points=8, radius_scale_factor=1, use_normals=True, warn_missing_radii=True)
+### navis.conversion.tree2meshneuron(x, tube_points=8, radius_scale_factor=1, use_normals=True, warn_missing_radii=True, caps=True)
 
 *function*
 
@@ -2869,6 +2869,9 @@ use_normals :   bool
                 If True will rotate tube along its curvature.
 warn_missing_radii : bool
                 Whether to warn if radii are missing or <= 0.
+caps :          bool
+                Whether to close the ends of the tubes. If False, you can
+                look into them and the mesh is not watertight.
 parallel :      bool
                 If True and input is NeuronList, distribute the
                 work across multiple processes. See
@@ -2893,6 +2896,8 @@ omit_failures : bool
 Returns
 -------
 Mesh
+                Isolated nodes (i.e. without parent or children) are not
+                part of the mesh.
                 Data tables (e.g. `connectors`) are not carried over from
                 the input neuron.
 

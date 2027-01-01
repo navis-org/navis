@@ -15,7 +15,7 @@ handing the geometry to `matplotlib`'s own 3D machinery.
 
 | Parameter     | Effect                                                                | Works in `plot3d`? |
 |---------------|-----------------------------------------------------------------------|--------------------|
-| `mesh_shade`  | Light the surface: `True`, `"cel"`, `"rim"` or `"ghost"`               | :material-check:   |
+| `mesh_shade`  | Light the surface: `True`, `"cel"`, `"rim"`, `"ghost"` or `"depth"`    | :material-check:   |
 | `alpha`       | Opacity - correct now even where the surface folds over itself         | :material-check:   |
 | `color_by`    | Per-vertex colours; shading multiplies into them rather than replacing | :material-check:   |
 | `halo`        | Background-coloured outline, so crossings read as one neuron in front  | :material-close:   |
@@ -66,6 +66,7 @@ plt.tight_layout()
 # | `"cel"`   | The same, posterised into three tones - diagrammatic, and the smallest vector output |
 # | `"rim"`   | Diffuse plus a bright rim at grazing angles, which separates touching tubes        |
 # | `"ghost"` | Opacity from the grazing angle instead of brightness - see [volumes](../tutorial_plotting_2d_02_volumes) |
+# | `"depth"` | Shading and outlines from a depth image - see [below](#depth-shading)              |
 #
 # Pass a dict to tune it. `light` is a direction in *view* space (x right, y up, z towards you), so it
 # follows the camera rather than the data; `ambient` sets how much light a face gets when it points
@@ -84,6 +85,41 @@ for ax, (title, shade) in zip(
     ax.set_title(title, fontsize=11, y=0.98)
     ax.set_axis_off()
 plt.tight_layout()
+
+# %%
+# ### Depth shading
+#
+# The modes above light each face and then paint the faces back to front. `mesh_shade="depth"` instead
+# works out which surface is nearest at every *pixel* and takes the shading from there. Neurons occlude
+# each other correctly even where they wind around one another, and a thin dark outline appears wherever
+# one branch passes in front of another. Distant surfaces fade into the background:
+
+nl = navis.example_neurons(3, kind="mesh")
+colors = ["#ff9614", "#50b4ff", "#78e678"]
+
+fig, axes = plt.subplots(1, 2, figsize=(13, 6.5), facecolor="#141414")
+for ax in axes:
+    ax.set_facecolor("#141414")
+    navis.plot2d(nl, ax=ax, view=("x", "-z"), color=colors, mesh_shade="depth")
+    ax.set_axis_off()
+
+# Zoom in on the second panel - the image is re-rendered to match
+axes[1].set_xlim(14500, 17000)
+axes[1].set_ylim(12700, 10200)
+plt.tight_layout()
+
+# %%
+# This mode is rendered as an image each time the figure is drawn, so it stays sharp when you zoom or
+# save at a higher `dpi`. Axes, labels, connectors and scale bars work as usual. To tune it:
+#
+# ```python
+# navis.plot2d(nl, mesh_shade={"mode": "depth", "depth_cue": 0})     # no fading with distance
+# navis.plot2d(nl, mesh_shade={"mode": "depth", "smooth": False})    # show the mesh's facets
+# navis.plot2d(skeletons, radius=True, mesh_shade="depth")           # skeletons work too
+# ```
+#
+# !!! note "Vector graphics"
+#     In SVG and PDF files the neurons become an embedded image. Text and axes remain vectors.
 
 # %%
 # !!! note "`mesh_shade` in 3D"
