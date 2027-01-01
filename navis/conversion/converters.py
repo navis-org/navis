@@ -1008,7 +1008,8 @@ def tree2meshneuron(x: 'core.Skeleton',
 
     # Map segments of node IDs to segments of node indices
     id2ix = dict(zip(x.nodes.node_id, np.arange(len(x.nodes))))
-    segments = [np.array([id2ix[n] for n in seg]) for seg in x.segments]
+    # Isolated nodes have no tube, so they must not end up in the vertex map either
+    segments = [np.array([id2ix[n] for n in seg]) for seg in x.segments if len(seg) > 1]
 
     # Note that we are treating missing radii as "0"
     radii_map = x.nodes.radius.fillna(0).values

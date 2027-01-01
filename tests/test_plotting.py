@@ -37,7 +37,7 @@ from navis.plotting.dd import (
 )
 from navis.plotting.depth_shade import DepthShadedSurfaces, _DepthBuffer
 from navis.plotting.render import image_extent, parse_view
-from navis.plotting.plot_utils import background_color, mesh_faces
+from navis.plotting.plot_utils import background_color, make_tube, mesh_faces
 from navis.plotting.settings import (
     K3dSettings,
     Matplotlib2dSettings,
@@ -904,6 +904,79 @@ def test_plot2d_depth_shade_closes_tube_ends():
     for y in (0, 60):
         assert alpha[int((y - box.y0) * px), alpha.shape[1] // 2] == 255
     plt.close(fig)
+
+
+def _walks(lengths, seed=0):
+    """Random lines and a radius for each of their points."""
+    rng = np.random.default_rng(seed)
+    lines = [np.cumsum(rng.normal(size=(n, 3)), axis=0) for n in lengths]
+    return lines, [rng.uniform(0.1, 1, size=n) for n in lengths]
+
+
+def test_make_tube_rings_follow_the_line():
+    (line,), (radii,) = _walks([50])
+    verts, faces = make_tube([line], [radii], tube_points=6)
+    spokes = verts.reshape(50, 6, 3) - line[:, None]
+    assert np.allclose(np.linalg.norm(spokes, axis=-1), radii[:, None])
+
+    # rings are perpendicular to the direction of travel
+    tangents = np.gradient(line, axis=0)
+    assert np.allclose(np.einsum("nkc,nc->nk", spokes, tangents), 0)
+
+    # two triangles per side of each of the 49 pieces
+    assert faces.shape == (49 * 6 * 2, 3)
+    assert set(faces.ravel()) == set(range(len(verts)))
+
+
+@pytest.mark.parametrize(
+    "line",
+    [
+        [(0, 0, 0), (0, 0, 0), (0, 1, 0), (0, 2, 0)],  # starts with a duplicate
+        [(0, 0, 0), (0, 1, 0), (0, 2, 0), (0, 1, 0), (0, 0, 0)],  # U-turn
+        [(0, 0, 0), (1, 1, 1), (2, 2, 2)],  # where the radius was off the most
+    ],
+)
+def test_make_tube_has_the_right_radius(line):
+    line = np.array(line, dtype=float)
+    spokes = make_tube([line], 2)[0].reshape(len(line), -1, 3) - line[:, None]
+    assert np.allclose(np.linalg.norm(spokes, axis=-1), 2)
+
+
+@pytest.mark.parametrize("use_normals", [True, False])
+def test_make_tube_segments_do_not_affect_each_other(use_normals):
+    lines, radii = _walks([2, 3, 1, 40, 2])
+    verts, faces = make_tube(lines, radii, use_normals=use_normals)
+
+    expected_verts, expected_faces, offset = [], [], 0
+    for line, radius in zip(lines, radii):
+        v, f = make_tube([line], [radius], use_normals=use_normals)
+        expected_verts.append(v)
+        expected_faces.append(f + offset)
+        offset += len(v)
+    assert np.allclose(verts, np.concatenate(expected_verts))
+    assert np.array_equal(faces, np.concatenate(expected_faces))
+
+
+def test_make_tube_radius_formats():
+    lines, _ = _walks([4, 1, 3])
+    expected = make_tube(lines, [[2] * 4, [2], [2] * 3])[0]
+    assert np.array_equal(make_tube(lines, 2)[0], expected)
+    assert np.array_equal(make_tube(lines, [2, 2, 2])[0], expected)
+
+
+@pytest.mark.parametrize("lines", [[], [np.zeros((1, 3))]])
+def test_make_tube_without_lines(lines):
+    verts, faces = make_tube(lines, 1)
+    assert verts.shape == faces.shape == (0, 3)
+
+
+def test_tree2meshneuron_vertex_map_skips_isolated_nodes():
+    n = _skeleton_from(
+        [(0, 0, 0), (50, 0, 0), (100, 0, 0), (100, 9, 0)], [-1, -1, -1, 2]
+    )
+    mesh = navis.conversion.tree2meshneuron(n)
+    assert len(mesh.vertex_map) == len(mesh.vertices)
+    assert set(mesh.vertex_map) == {2, 3}
 
 
 @pytest.mark.parametrize("extra", [1e6, np.nan])

@@ -621,194 +621,115 @@ def make_tube(segments, radii=1.0, tube_points=8, use_normals=True):
     faces :         np.ndarray
 
     """
-    vertices = np.empty((0, 3), dtype=np.float64)
-    indices = np.empty((0, 3), dtype=np.uint32)
+    # Everything is computed across all segments at once: neurons are made up of
+    # hundreds of short segments, and a few numpy calls for each of them add up.
+    keep = [i for i, points in enumerate(segments) if len(points) > 1]
+    if not keep:
+        return np.empty((0, 3), dtype=np.float64), np.empty((0, 3), dtype=np.int64)
+
+    points = np.concatenate([segments[i] for i in keep]).astype(np.float64)
+    lengths = np.array([len(segments[i]) for i in keep])
+    last = np.cumsum(lengths) - 1
+    first = last - lengths + 1
 
     if not isinstance(radii, Iterable):
-        radii = [[radii] * len(points) for points in segments]
+        radius = np.full(len(points), radii, dtype=np.float64)
+    else:
+        # each segment can have either one radius or one per point
+        radius = np.concatenate(
+            [np.broadcast_to(radii[i], n) for i, n in zip(keep, lengths)]
+        ).astype(np.float64)
 
-    for points, radius in zip(segments, radii):
-        # Need to make sure points are floats
-        points = np.array(points).astype(float)
+    if use_normals:
+        normals, binormals = _tube_frames(points, first, last)
+    else:
+        normals = binormals = np.ones_like(points)
 
-        # Skip single points
-        if len(points) < 2:
-            continue
+    # One ring of vertices around each point
+    v = np.arange(tube_points, dtype=np.float64) / tube_points * 2 * np.pi
+    cx = (-np.cos(v) * radius[:, None])[..., None] * normals[:, None]
+    cy = (np.sin(v) * radius[:, None])[..., None] * binormals[:, None]
+    vertices = (points[:, None] + cx + cy).reshape(-1, 3)
 
-        if use_normals:
-            _, normals, binormals = _frenet_frames(points)
-        else:
-            _ = normals = binormals = np.ones((len(points), 3))
+    # Two triangles for each side of the tube between a point and the next
+    start = np.delete(np.arange(len(points)), last)[:, None] * tube_points
+    here = np.arange(tube_points)
+    after = np.roll(here, -1)
+    a, d = start + here, start + after
+    b, c = a + tube_points, d + tube_points
+    faces = np.concatenate(
+        [np.stack([a, b, d], axis=-1), np.stack([b, c, d], axis=-1)]
+    )
+    # keep the faces of each segment together
+    segment = np.repeat(np.arange(len(keep)), lengths - 1)
+    faces = faces[np.argsort(np.tile(segment, 2), kind="stable")]
 
-        n_segments = len(points) - 1
-
-        if not isinstance(radius, Iterable):
-            radius = [radius] * len(points)
-
-        radius = np.array(radius)
-
-        # Vertices for each point on the circle
-        verts = np.repeat(points, tube_points, axis=0)
-
-        v = np.arange(tube_points, dtype=np.float64) / tube_points * 2 * np.pi
-
-        all_cx = (
-            radius
-            * -1.0
-            * np.tile(np.cos(v), points.shape[0]).reshape(
-                (tube_points, points.shape[0]), order="F"
-            )
-        ).T
-        cx_norm = (all_cx[:, :, np.newaxis] * normals[:, np.newaxis, :]).reshape(
-            verts.shape
-        )
-
-        all_cy = (
-            radius
-            * np.tile(np.sin(v), points.shape[0]).reshape(
-                (tube_points, points.shape[0]), order="F"
-            )
-        ).T
-        cy_norm = (all_cy[:, :, np.newaxis] * binormals[:, np.newaxis, :]).reshape(
-            verts.shape
-        )
-
-        verts = verts + cx_norm + cy_norm
-
-        # Generate indices for the first segment
-        ix = np.arange(0, tube_points)
-
-        # Repeat indices n_segments-times
-        ix = np.tile(ix, n_segments)
-
-        # Offset indices by number segments and tube points
-        offsets = np.repeat((np.arange(0, n_segments)) * tube_points, tube_points)
-        ix += offsets
-
-        # Turn indices into faces
-        ix_a = ix
-        ix_b = ix + tube_points
-
-        ix_c = ix_b.reshape((n_segments, tube_points))
-        ix_c = np.append(ix_c[:, 1:], ix_c[:, [0]], axis=1)
-        ix_c = ix_c.ravel()
-
-        ix_d = ix_a.reshape((n_segments, tube_points))
-        ix_d = np.append(ix_d[:, 1:], ix_d[:, [0]], axis=1)
-        ix_d = ix_d.ravel()
-
-        faces1 = np.concatenate((ix_a, ix_b, ix_d), axis=0).reshape(
-            (n_segments * tube_points, 3), order="F"
-        )
-        faces2 = np.concatenate((ix_b, ix_c, ix_d), axis=0).reshape(
-            (n_segments * tube_points, 3), order="F"
-        )
-
-        faces = np.append(faces1, faces2, axis=0)
-
-        # Offset faces against already existing vertices
-        faces += vertices.shape[0]
-
-        # Add vertices and faces to total collection
-        vertices = np.append(vertices, verts, axis=0)
-        indices = np.append(indices, faces, axis=0)
-
-    return vertices, indices
+    return vertices, faces.reshape(-1, 3)
 
 
-def _frenet_frames(points):
-    """Calculate and return the tangents, normals and binormals for the tube.
+def _tube_frames(points, first, last):
+    """Calculate normals and binormals for tubes along one or more lines.
 
-    This code was modified from the vispy library.
+    Starts each line with an arbitrary normal and then carries it along, turning
+    it by as much as the line itself turns. That keeps the tubes from twisting.
 
-    """
-    tangents = np.zeros((len(points), 3))
-    normals = np.zeros((len(points), 3))
-
-    epsilon = 0.0001
-
-    # Compute tangent vectors for each segment
-    tangents = np.roll(points, -1, axis=0) - np.roll(points, 1, axis=0)
-
-    tangents[0] = points[1] - points[0]
-    tangents[-1] = points[-1] - points[-2]
-
-    mags = np.sqrt(np.sum(tangents * tangents, axis=1))
-
-    # Make sure we don't have any zeros in `mags` that would mess with the
-    # subdivision ->  we will set those to the smallest possible value
-    mags[mags == 0] = np.finfo(mags.dtype).resolution
-
-    tangents /= mags[:, np.newaxis]
-
-    # Get initial normal and binormal
-    t = np.abs(tangents[0])
-
-    smallest = np.argmin(t)
-    normal = np.zeros(3)
-    normal[smallest] = 1.0
-
-    vec = np.cross(tangents[0], normal)
-    normals[0] = np.cross(tangents[0], vec)
-
-    all_vec = np.cross(tangents[:-1], tangents[1:])
-    all_vec_norm = np.linalg.norm(all_vec, axis=1)
-
-    # Normalise vectors if necessary
-    where = all_vec_norm > epsilon
-    all_vec[where, :] /= all_vec_norm[where].reshape((sum(where), 1))
-
-    # Precompute inner dot product
-    dp = np.sum(tangents[:-1] * tangents[1:], axis=1)
-    # Clip
-    cl = np.clip(dp, -1, 1)
-    # Get theta
-    th = np.arccos(cl)
-
-    # Compute normal and binormal vectors along the path
-    for i in range(1, len(points)):
-        normals[i] = normals[i - 1]
-
-        vec_norm = all_vec_norm[i - 1]
-        vec = all_vec[i - 1]
-        if vec_norm > epsilon:
-            normals[i] = rotate(-np.degrees(th[i - 1]), vec)[:3, :3].dot(normals[i])
-
-    binormals = np.cross(tangents, normals)
-
-    return tangents, normals, binormals
-
-
-def rotate(angle, axis, dtype=None):
-    """Generate a 4x4 rotation matrix for rotation about a vector.
-
-    Modified from `vispy.utils.transforms`.
+    Based on code from the vispy library.
 
     Parameters
     ----------
-    angle :     float
-                The angle of rotation, in degrees.
-    axis :      ndarray
-                The x, y, z coordinates of the axis direction vector.
+    points :        (N, 3) array
+                    Points of all lines, one line after the other.
+    first, last :   (M, ) arrays
+                    Indices of the first and last point of each line.
 
     Returns
     -------
-    M :     ndarray
-            Transformation matrix describing the rotation.
+    normals, binormals :    (N, 3) arrays
 
     """
-    angle = np.radians(angle)
-    assert len(axis) == 3
-    x, y, z = axis / np.linalg.norm(axis)
-    c, s = math.cos(angle), math.sin(angle)
-    cx, cy, cz = (1 - c) * x, (1 - c) * y, (1 - c) * z
-    M = np.array(
-        [
-            [cx * x + c, cy * x - z * s, cz * x + y * s, 0.0],
-            [cx * y + z * s, cy * y + c, cz * y - x * s, 0.0],
-            [cx * z - y * s, cy * z + x * s, cz * z + c, 0.0],
-            [0.0, 0.0, 0.0, 1.0],
-        ],
-        dtype,
-    ).T
-    return M
+    epsilon = 0.0001
+
+    tangents = np.empty_like(points)
+    tangents[1:-1] = points[2:] - points[:-2]
+    tangents[first] = points[first + 1] - points[first]
+    tangents[last] = points[last] - points[last - 1]
+
+    # Duplicate points and U-turns have no direction. Any will do, but without one
+    # the tube would collapse.
+    tangents[(tangents == 0).all(axis=1)] = (1, 0, 0)
+    tangents = _normalize(tangents)
+
+    # Initial normals: perpendicular to the tangent, built from its smallest component
+    t0 = tangents[first]
+    helper = np.zeros_like(t0)
+    helper[np.arange(len(t0)), np.abs(t0).argmin(axis=1)] = 1
+    initial = _normalize(np.cross(t0, np.cross(t0, helper)))
+
+    # Axis and angle of the turn from each point to the next
+    axes = np.cross(tangents[:-1], tangents[1:])
+    norms = np.linalg.norm(axes, axis=1)
+    turns = norms > epsilon
+    axes[turns] /= norms[turns, None]
+    cos = np.clip(np.sum(tangents[:-1] * tangents[1:], axis=1), -1, 1)
+    sin = np.sqrt(1 - cos**2)
+
+    # Each normal depends on the previous one, so this has to be a loop. Plain
+    # floats are a lot faster than calling numpy for one vector at a time.
+    turns, axes, cos, sin = (a.tolist() for a in (turns, axes, cos, sin))
+    normals = []
+    for start, end, (nx, ny, nz) in zip(first.tolist(), last.tolist(), initial.tolist()):
+        normals.append((nx, ny, nz))
+        for i in range(start, end):
+            if turns[i]:
+                # Rodrigues' rotation formula
+                (x, y, z), c, s = axes[i], cos[i], sin[i]
+                d = (x * nx + y * ny + z * nz) * (1 - c)
+                nx, ny, nz = (
+                    nx * c + (y * nz - z * ny) * s + x * d,
+                    ny * c + (z * nx - x * nz) * s + y * d,
+                    nz * c + (x * ny - y * nx) * s + z * d,
+                )
+            normals.append((nx, ny, nz))
+    normals = np.array(normals)
+
+    return normals, np.cross(tangents, normals)

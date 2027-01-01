@@ -2580,7 +2580,7 @@ def _closed_tubes(neuron, scale):
         mesh = conversion.tree2meshneuron(
             neuron, tube_points=n, warn_missing_radii=False, radius_scale_factor=scale
         )
-        rings = index(np.concatenate(segments))
+        rings = mesh.vertex_map[::n]  # the node at the centre of each ring
         last = np.cumsum([len(seg) for seg in segments]) - 1
         first = np.r_[0, last[:-1] + 1]
 
@@ -2599,7 +2599,7 @@ def _closed_tubes(neuron, scale):
 
         vertices += [mesh.vertices, coords[rings[ends]]]
         faces += [mesh.faces, caps.reshape(-1, 3)]
-        nodes += [np.repeat(rings, n), rings[ends]]
+        nodes += [mesh.vertex_map, rings[ends]]
 
     single = index([seg[0] for seg in neuron.segments if len(seg) == 1])
     if len(single):
