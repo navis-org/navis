@@ -31,6 +31,7 @@ from matplotlib.cm import ScalarMappable
 import numpy as np
 
 import pint
+import trimesh as tm
 import warnings
 
 from typing import Union, List, Tuple
@@ -46,7 +47,9 @@ from ._common import (
     use_radius,
 )
 from .colors import prepare_colormap, vertex_colors, parse_color_by
+from .depth_shade import DepthShadedSurfaces
 from .plot_utils import (
+    background_color,
     mesh_rings,
     segments_to_coords,
     skeleton_capsules,
@@ -96,7 +99,7 @@ TAPER_RANGE = (0.35, 3.5)
 
 #: Surface shading modes for `plot2d(..., mesh_shade=...)` with `method="2d"`.
 #: `True` is an alias for "lambert".
-MESH_SHADE_MODES = ("lambert", "cel", "rim", "ghost")
+MESH_SHADE_MODES = ("lambert", "cel", "rim", "ghost", "depth")
 
 # Direction the key light comes from, in view space (x right, y up, z at the
 # viewer): over the viewer's left shoulder and slightly above, which is where
@@ -362,11 +365,29 @@ def plot2d(
                           - `"rim"`: diffuse plus a bright rim at grazing angles
                           - `"ghost"`: opacity from the grazing angle instead of
                             brightness, so a neuron inside a neuropil stays visible
+                          - `"depth"`: shading from a depth image instead of from
+                            the faces. Neurons occlude each other correctly at every
+                            pixel, and get a thin dark outline wherever one branch
+                            passes in front of another
+
+                        `"depth"` is rendered as an image each time the figure is
+                        drawn, at the resolution of the output - so it stays sharp
+                        when you zoom or save at a higher `dpi`, but ends up as an
+                        embedded image in vector formats. It also covers
+                        `Skeletons` drawn with `radius` (and their somata); neurites
+                        drawn as lines are not part of the image and sit below any
+                        `Meshes`. `depth_sort` and `halo` have no effect on it.
 
                         Pass a dict to tune it, e.g.
                         `mesh_shade={"mode": "lambert", "ambient": .4}`; `light` is
                         a direction in view space (x right, y up, z at the viewer)
-                        and `strength` scales the "rim" and "ghost" terms.
+                        and `strength` scales the "rim" and "ghost" terms. For
+                        "depth", `strength` is how quickly surfaces darken with
+                        their slope and `light` is not used. It also understands
+                        `depth_cue` (0-1, default 0.4: how far distant surfaces fade
+                        into the background; off with `depth_coloring`), `smooth`
+                        (default True; False shows the facets of the mesh) and
+                        `supersample` (default 2; higher means smoother edges).
 
                         The 3d methods only understand `True`/`False`, and there it
                         covers everything that is real geometry: `Meshes`, somata and
@@ -687,7 +708,7 @@ def plot2d(
     # Validate up front and for every method - a typo in the mode name should not
     # depend on which one you asked for, and the 3d path would silently read it
     # as a plain `True`
-    _mesh_shade_spec(settings)
+    shade = _mesh_shade_spec(settings)
 
     # A halo has to sit *between* two neurons of the same kind, which one merged
     # artist has no z-order to express - so the halo wins and we fall back to the
@@ -699,6 +720,18 @@ def plot2d(
             f"to {DEPTH_BINS} bins. Pass a bin count to choose your own."
         )
         settings.depth_sort = True
+
+    # `mesh_shade="depth"`: one image for all neurons, so that they can occlude
+    # each other. Starts out where skeletons go, meshes will move it up.
+    settings._depth_layer = None
+    if shade and shade["mode"] == "depth" and settings.method == "2d":
+        settings._depth_layer = _new_depth_layer(settings, zorder=1)
+
+    if settings.halo and settings._depth_layer is not None:
+        logger.warning(
+            '`halo` has no effect on surfaces with `mesh_shade="depth"`, which '
+            "already outlines them wherever one passes in front of another."
+        )
 
     # These all work in the view plane, which the 3d methods do not have
     if settings.method != "2d":
@@ -1432,6 +1465,25 @@ def _plot_surface(
         return
 
     x_ix, y_ix, d_ix = _view_axes(settings.view)
+
+    if settings._depth_layer is not None:
+        # Rendered per pixel rather than per face, so none of the below applies.
+        # Neurons share one layer; volumes stay scenery and get their own.
+        if depth_color:
+            color = _depth_cmap(settings)(_norm_for(settings, vertices[faces, d_ix].mean(axis=1)))
+            if settings.alpha is not None:
+                color[:, 3] = settings.alpha
+        layer = settings._depth_layer
+        if not depth_bins:
+            layer = _new_depth_layer(settings, zorder)
+        bounds = layer.add_surface(vertices, faces, color)
+        layer.set_zorder(max(zorder, layer.get_zorder()))
+        if layer.axes is None:
+            ax.add_artist(layer)
+        ax.update_datalim(bounds)
+        _add_proxy(ax, label, color)
+        return
+
     shade = _mesh_shade_spec(settings)
 
     # Ask for only what will actually be read. A mesh in one colour is filled as
@@ -1465,7 +1517,7 @@ def _plot_surface(
 
     cmap = array = facecolors = None
     if depth_color:
-        cmap = plt.get_cmap(settings.palette) if settings.palette else DEPTH_CMAP
+        cmap = _depth_cmap(settings)
         array = depth
     elif isinstance(color, np.ndarray) and color.ndim == 2:
         facecolors = color[ix]
@@ -1625,6 +1677,32 @@ def _mesh_shade_spec(settings):
                 strength=float(strength))
 
 
+def _new_depth_layer(settings, zorder):
+    """An empty `DepthShadedSurfaces` for these settings."""
+    spec = _mesh_shade_spec(settings)
+    options = dict(ambient=spec["ambient"], strength=spec["strength"])
+    if settings.depth_coloring:
+        # the colour already encodes depth, and fading it would take it off the scale
+        options["depth_cue"] = 0
+    if isinstance(settings.mesh_shade, dict):
+        # leave out what was not given, so the artist's own defaults apply
+        for key in ("depth_cue", "smooth", "supersample"):
+            if key in settings.mesh_shade:
+                options[key] = settings.mesh_shade[key]
+    return DepthShadedSurfaces(_view_frame(settings.view), zorder=zorder, **options)
+
+
+def _add_proxy(ax, label, color, line=False):
+    """Legend entry for something that is drawn as part of a shared artist."""
+    if label is None:
+        return
+    # a swatch can only show one colour
+    color = tuple(mcl.to_rgba_array(color).mean(axis=0))
+    style = dict(lw=4) if line else dict(marker="s", ls="none", ms=8)
+    # empty data, so that this neither draws anything nor pulls on the axis limits
+    ax.add_line(mlines.Line2D([], [], color=color, label=label, **style))
+
+
 def _shade_ramp(color, shade):
     """Map a 0-1 shade onto a dark -> `color` -> light ramp.
 
@@ -1703,15 +1781,6 @@ def _apply_style(kwargs):
     return kwargs
 
 
-def _background_color(ax):
-    """Colour to draw halos in: whatever the neuron is sitting on."""
-    for color in (ax.get_facecolor(), ax.get_figure().get_facecolor()):
-        # a fully transparent patch tells us nothing about what will show through
-        if mcl.to_rgba(color)[3] > 0:
-            return color
-    return "w"
-
-
 def _halo_spec(settings, ax):
     """`(width, color)` for the halo stroke, or None if there is no halo.
 
@@ -1731,7 +1800,7 @@ def _halo_spec(settings, ax):
     elif not isinstance(halo, bool):
         width = float(halo)
 
-    return width, _background_color(ax) if color is None else color
+    return width, background_color(ax) if color is None else color
 
 
 def _depth_sort_mode(settings):
@@ -1917,15 +1986,7 @@ class _GlobalSort:
             ax.add_collection(artist)
 
         for label, color, kind in self.proxies:
-            # empty data, so these carry a legend entry without drawing anything
-            # or pulling on the axis limits
-            ax.add_line(
-                mlines.Line2D(
-                    [], [], color=color, label=label,
-                    **(dict(lw=4) if kind in ("lines", "radius_lines")
-                       else dict(marker="s", ls="none", ms=8)),
-                )
-            )
+            _add_proxy(ax, label, color, line=kind in ("lines", "radius_lines"))
 
 
 def _concat_paths(chunks):
@@ -1939,6 +2000,11 @@ def _concat_paths(chunks):
 def _global_sort(settings, active=True):
     """The `_GlobalSort` accumulator, or None if this artist is not part of it."""
     return getattr(settings, "_global_sort", None) if active else None
+
+
+def _depth_cmap(settings):
+    """Colormap for depth coloring."""
+    return plt.get_cmap(settings.palette) if settings.palette else DEPTH_CMAP
 
 
 def _norm_for(settings, values):
@@ -2162,6 +2228,10 @@ def _plot_skeleton_2d(neuron, color, ax, settings, radius=False):
     """
     label = f'{getattr(neuron, "name", "NA")} - #{neuron.id}'
     per_node_color = isinstance(color, np.ndarray) and color.ndim == 2
+
+    if _in_depth_layer(settings, radius):
+        _plot_tube(neuron, color, ax, settings, label)
+        return
 
     if radius and settings.radius != "lw":
         _plot_ribbon(neuron, color, ax, settings, label)
@@ -2478,6 +2548,105 @@ def _outline_under(ax, path, color, width, zorder, rasterized=False, autolim=Tru
     )
 
 
+def _in_depth_layer(settings, radius):
+    """Whether a skeleton is drawn as a surface in the shared depth layer."""
+    return (
+        bool(radius)
+        and settings.radius != "lw"
+        and settings._depth_layer is not None
+    )
+
+
+def _closed_tubes(neuron, scale):
+    """Tube mesh without the gaps that `tree2meshneuron` leaves.
+
+    Its tubes are open at the ends, which shows wherever a neurite points at the
+    viewer, and nodes without any neighbours are missing.
+
+    Returns vertices, faces and the index of the node each vertex belongs to.
+    """
+    node_ids = neuron.nodes.node_id.values
+    coords = neuron.nodes[["x", "y", "z"]].values.astype(float)
+    radii = neuron.nodes.radius.fillna(0).values * scale
+    sorter = np.argsort(node_ids)
+
+    def index(ids):
+        return sorter[np.searchsorted(node_ids, ids, sorter=sorter)]
+
+    segments = [seg for seg in neuron.segments if len(seg) > 1]
+    vertices, faces, nodes = [], [], []
+    if segments:
+        n = 8  # points per ring
+        mesh = conversion.tree2meshneuron(
+            neuron, tube_points=n, warn_missing_radii=False, radius_scale_factor=scale
+        )
+        rings = index(np.concatenate(segments))
+        last = np.cumsum([len(seg) for seg in segments]) - 1
+        first = np.r_[0, last[:-1] + 1]
+
+        # One fan of triangles per end, around a new vertex at the node itself
+        ends = np.r_[first, last]
+        here = np.arange(n)
+        after = np.roll(here, -1)
+        a = ends[:, None] * n + here
+        b = ends[:, None] * n + after
+        centres = np.broadcast_to(
+            len(mesh.vertices) + np.arange(len(ends))[:, None], a.shape
+        )
+        caps = np.stack([a, b, centres], axis=-1)
+        # both ends have to face outwards
+        caps[len(first):] = caps[len(first):, :, [1, 0, 2]]
+
+        vertices += [mesh.vertices, coords[rings[ends]]]
+        faces += [mesh.faces, caps.reshape(-1, 3)]
+        nodes += [np.repeat(rings, n), rings[ends]]
+
+    single = index([seg[0] for seg in neuron.segments if len(seg) == 1])
+    if len(single):
+        ball = tm.creation.icosphere(subdivisions=2)
+        k = len(ball.vertices)
+        balls = ball.vertices * radii[single, None, None] + coords[single, None]
+        offset = sum(len(v) for v in vertices) + np.arange(len(single)) * k
+        vertices.append(balls.reshape(-1, 3))
+        faces.append((ball.faces + offset[:, None, None]).reshape(-1, 3))
+        nodes.append(np.repeat(single, k))
+
+    return np.concatenate(vertices), np.concatenate(faces), np.concatenate(nodes)
+
+
+def _plot_tube(neuron, color, ax, settings, label):
+    """Plot a skeleton's neurites as a tube mesh in the shared depth layer."""
+    vertices, faces, nodes = _closed_tubes(neuron, settings.linewidth)
+    if isinstance(color, np.ndarray) and color.ndim == 2:
+        color = color[nodes[faces]].mean(axis=1)
+    _plot_surface(
+        vertices,
+        faces,
+        color,
+        ax,
+        settings,
+        label=label,
+        zorder=1,
+        depth_color=settings.depth_coloring,
+    )
+
+
+def _plot_soma_sphere(soma, color, ax, settings):
+    """Add a soma to the shared depth layer.
+
+    Only colour, alpha and radius can be customized here - there is no edge or
+    hatch to a surface.
+    """
+    custom = settings.soma if isinstance(settings.soma, dict) else {}
+    for key in ("color", "facecolor", "fc"):
+        color = custom.get(key, color)
+    color = mcl.to_rgba(color, custom.get("alpha"))
+
+    sphere = tm.creation.icosphere(subdivisions=3)
+    vertices = sphere.vertices * custom.get("radius", soma.radius) + soma.center
+    _plot_surface(vertices, sphere.faces, color, ax, settings, zorder=1)
+
+
 def _plot_ribbon(neuron, color, ax, settings, label):
     """Plot a skeleton's neurites at their real radius, as filled outlines."""
     x_ix, y_ix, d_ix = _view_axes(settings.view)
@@ -2568,7 +2737,11 @@ def _plot_skeleton(neuron, color, ax, settings, radius=False):
             soma_color = soma.color
             if settings.depth_coloring:
                 d = soma.center[_get_depth_axis(settings.view)]
-                soma_color = DEPTH_CMAP(settings.norm(d))
+                soma_color = _depth_cmap(settings)(settings.norm(d))
+
+            if _in_depth_layer(settings, radius):
+                _plot_soma_sphere(soma, soma_color, ax, settings)
+                continue
 
             soma_defaults = dict(
                 radius=soma.radius,

@@ -11,6 +11,7 @@ from mpl_toolkits.mplot3d.art3d import Line3DCollection, Poly3DCollection
 
 import ast
 import inspect
+import io
 import re
 
 import numpy as np
@@ -34,8 +35,9 @@ from navis.plotting.dd import (
     _view_frame,
     _view_front,
 )
+from navis.plotting.depth_shade import DepthShadedSurfaces, _DepthBuffer
 from navis.plotting.render import image_extent, parse_view
-from navis.plotting.plot_utils import mesh_faces
+from navis.plotting.plot_utils import background_color, mesh_faces
 from navis.plotting.settings import (
     K3dSettings,
     Matplotlib2dSettings,
@@ -752,7 +754,8 @@ def test_plot2d_mesh_shade_varies_facecolor(mesh):
         plt.close(fig)
 
 
-@pytest.mark.parametrize("mode", MESH_SHADE_MODES)
+# "depth" is not drawn as polygons and has tests of its own
+@pytest.mark.parametrize("mode", [m for m in MESH_SHADE_MODES if m != "depth"])
 def test_plot2d_mesh_shade_modes_snapshot(mesh, mode):
     fig, ax = navis.plot2d(mesh, method="2d", view=("x", "-z"), mesh_shade=mode)
     try:
@@ -809,6 +812,201 @@ def test_plot2d_mesh_shade_rejects_unknown(mesh, method):
     """A typo in the mode must not depend on which method you asked for."""
     with pytest.raises(ValueError, match="mesh_shade"):
         navis.plot2d(mesh, method=method, mesh_shade="glossy")
+
+
+def _depth_layers(ax):
+    return [a for a in ax.get_children() if isinstance(a, DepthShadedSurfaces)]
+
+
+@pytest.mark.parametrize("order", [(0, 1), (1, 0)])
+@pytest.mark.parametrize("view", [("x", "y"), ("x", "-y"), ("-x", "y"), ("y", "x")])
+def test_plot2d_depth_shade_occludes_like_global_sort(two_boxes, view, order):
+    """The nearest surface wins, whatever the view or the input order."""
+    colors = np.array([(1.0, 0, 0), (0, 0, 1.0)])[list(order)]
+    boxes = [two_boxes[i] for i in order]
+    areas = []
+    for kwargs in (dict(mesh_shade="depth"), dict(depth_sort="global")):
+        fig, ax = navis.plot2d(
+            boxes, method="2d", view=view, color=[tuple(c) for c in colors], **kwargs
+        )
+        img = _painted(fig, ax).astype(int)
+        areas.append(
+            [(img[..., a] > img[..., b] + 40).sum() for a, b in ((0, 2), (2, 0))]
+        )
+        plt.close(fig)
+    assert np.allclose(areas[0], areas[1], rtol=0.1, atol=50)
+
+
+def test_plot2d_depth_shade_shares_one_layer(mesh, skeleton):
+    fig, ax = navis.plot2d(
+        [mesh, skeleton, navis.example_volume("LH")],
+        method="2d", view=("x", "-z"), radius=True, mesh_shade="depth",
+    )
+    fig.canvas.draw()
+    volume, neurons = sorted(_depth_layers(ax), key=lambda a: a.get_zorder())
+    assert len(volume._surfaces) == 1
+    # mesh, neurites and soma
+    assert len(neurons._surfaces) == 3
+    # legend entries survive even though there is just one artist
+    assert len(ax.get_legend_handles_labels()[1]) == 3
+    # and the axes fit the data
+    box = neurons.get_data_bbox()
+    assert ax.viewLim.x0 <= box.x0 and ax.viewLim.x1 >= box.x1
+    plt.close(fig)
+
+
+def test_plot2d_depth_shade_follows_zoom_and_dpi(mesh):
+    fig, ax = navis.plot2d(mesh, view=("x", "-z"), mesh_shade="depth")
+    (layer,) = _depth_layers(ax)
+    fig.canvas.draw()
+    first = layer._cache[1]
+    fig.canvas.draw()
+    assert layer._cache[1] is first  # nothing changed, nothing to render
+
+    fig.set_dpi(fig.dpi * 2)
+    fig.canvas.draw()
+    assert layer._cache[1].shape[0] > first.shape[0] * 1.8
+
+    # zoomed in, the image never outgrows the axes
+    x = ax.get_xlim()
+    ax.set_xlim(x[0], x[0] + (x[1] - x[0]) / 50)
+    ax.set_ylim(*np.mean(ax.get_ylim()) + np.array([100, -100]))
+    fig.canvas.draw()
+    assert layer._cache[1].shape[1] <= ax.bbox.width + 4
+
+    # panned away entirely
+    ax.set_xlim(-2e6, -1e6)
+    fig.canvas.draw()
+    plt.close(fig)
+
+
+def _skeleton_from(xyz, parents, radius=3.0):
+    import pandas as pd
+
+    nodes = pd.DataFrame(np.asarray(xyz, dtype=float), columns=["x", "y", "z"])
+    nodes["node_id"], nodes["parent_id"] = np.arange(len(nodes)), parents
+    nodes["radius"] = radius
+    return navis.Skeleton(nodes)
+
+
+def test_plot2d_depth_shade_closes_tube_ends():
+    """Neurites pointing at the viewer are solid, and single nodes are drawn."""
+    n = _skeleton_from(
+        [(0, 0, 0), (0, 0, 5), (0, 0, 10), (0, 60, 0)], [-1, 0, 1, -1]
+    )
+    fig, ax = navis.plot2d(n, radius=True, mesh_shade="depth", soma=False)
+    fig.canvas.draw()
+    (layer,) = _depth_layers(ax)
+    box = layer.get_data_bbox()
+    assert np.allclose([box.y0, box.y1], [-3, 63], atol=0.2)
+    alpha = layer._cache[1][..., 3]
+    px = alpha.shape[0] / (box.y1 - box.y0)
+    for y in (0, 60):
+        assert alpha[int((y - box.y0) * px), alpha.shape[1] // 2] == 255
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("extra", [1e6, np.nan])
+def test_plot2d_depth_shade_ignores_unused_vertices(extra):
+    layer = DepthShadedSurfaces(np.eye(3))
+    verts = np.array([(0, 0, 0), (1, 0, 0), (0, 1, 0), (extra,) * 3], dtype=float)
+    bounds = layer.add_surface(verts, np.array([(0, 1, 2)]), "r")
+    assert np.allclose(bounds, [(0, 0), (1, 1)])
+    assert np.isfinite(layer._depth_range()).all()
+
+
+@pytest.mark.parametrize("extra", [1e6, np.inf, np.nan])
+@pytest.mark.parametrize("alpha", [1, 0.5])
+def test_plot2d_depth_shade_draws_despite_unused_vertices(two_boxes, extra, alpha):
+    box = two_boxes[0]
+    images = []
+    for verts in (box.vertices, np.vstack([box.vertices, [(extra,) * 3]])):
+        fig, ax = plt.subplots()
+        layer = DepthShadedSurfaces(np.eye(3))
+        ax.add_artist(layer)
+        ax.update_datalim(layer.add_surface(verts, box.faces, (1, 0, 0, alpha)))
+        ax.autoscale()
+        fig.canvas.draw()
+        images.append(layer._cache[1])
+        plt.close(fig)
+    assert images[0][..., 3].any()
+    assert np.array_equal(*images)
+
+
+def test_plot2d_depth_shade_fades_into_what_is_visible():
+    fig, ax = plt.subplots(facecolor="k")
+    assert mcolors.to_rgb(background_color(ax)) == (1, 1, 1)
+    ax.set_axis_off()
+    assert mcolors.to_rgb(background_color(ax)) == (0, 0, 0)
+    plt.close(fig)
+
+
+def test_depth_buffer_work_is_bound_by_the_image(monkeypatch):
+    """Zooming into a long sliver must not trace its off-screen part."""
+    steps = []
+    trace = _DepthBuffer._trace
+    monkeypatch.setattr(
+        _DepthBuffer, "_trace",
+        lambda self, *args: (steps.append(args[4].sum()), trace(self, *args)),
+    )
+    buffer = _DepthBuffer((20, 30))
+    points = np.array([(-1e7, 10.5, 0), (1e7, 10.5, 0), (1e7, 10.5001, 0)])
+    buffer.add(points, np.array([(0, 1, 2)]), 0)
+    assert (buffer.surface.reshape(20, 30)[10] == 0).all()
+    assert sum(steps) < 100
+
+
+def test_plot2d_depth_shade_postscript_has_no_black_box(mesh):
+    fig, ax = navis.plot2d(mesh, mesh_shade="depth")
+    fig.canvas.draw()
+    img = _depth_layers(ax)[0]._cache[1]
+    assert (img[img[..., 3] == 0] == (255, 255, 255, 0)).all()
+    plt.close(fig)
+
+
+@pytest.mark.parametrize("fmt", ["pdf", "svg", "ps"])
+def test_plot2d_depth_shade_vector_formats(mesh, fmt):
+    fig, ax = navis.plot2d(mesh, mesh_shade="depth")
+    out = io.BytesIO()
+    fig.savefig(out, format=fmt, bbox_inches="tight")
+    assert out.tell()
+    plt.close(fig)
+
+
+def test_plot2d_depth_shade_alpha_shows_what_is_behind(two_boxes):
+    seen = []
+    for alpha in (1, 0.5):
+        fig, ax = navis.plot2d(
+            list(two_boxes), color=[(1, 0, 0, alpha), (0, 0, 1, alpha)],
+            mesh_shade={"mode": "depth", "depth_cue": 0},
+        )
+        img = _painted(fig, ax).astype(int)
+        # neither pure red nor pure blue but a bit of both, and not white
+        seen.append(((img[..., 0] > 60) & (img[..., 2] > 60) & (img[..., 1] < 100)).sum())
+        plt.close(fig)
+    assert seen[1] > seen[0] + 100
+
+
+def test_plot2d_depth_shade_keeps_thin_neurites_whole():
+    """Tubes far thinner than a pixel must not come out dotted."""
+    n = _two_node_skeleton(radius=1e-4)
+    fig, ax = navis.plot2d(n, radius=True, mesh_shade="depth", soma=False)
+    fig.canvas.draw()
+    img = _depth_layers(ax)[0]._cache[1]
+    # the line runs along one axis, so every row or every column has to have some
+    alpha = img[..., 3] > 0
+    assert max(alpha.any(axis=0).mean(), alpha.any(axis=1).mean()) > 0.95
+    plt.close(fig)
+
+
+@pytest.mark.parametrize(
+    "kwargs", [dict(depth_coloring=True), dict(color_by="strahler_index", palette="viridis")]
+)
+def test_plot2d_depth_shade_keeps_colors_apart(skeleton, kwargs):
+    fig, ax = navis.plot2d(skeleton, radius=True, mesh_shade="depth", **kwargs)
+    fig.canvas.draw()
+    assert len(np.unique(_depth_layers(ax)[0]._surfaces[0].color, axis=0)) > 1
+    plt.close(fig)
 
 
 def test_plot2d_halo_width_means_the_same_everywhere(mesh, skeleton):

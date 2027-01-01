@@ -20,6 +20,9 @@ pip uninstall navis -y
 pip install git+https://github.com/navis-org/navis@master
 ```
 
+##### Additions
+- [`plot2d`][navis.plot2d]`(method="2d")` has a new shading mode, `mesh_shade="depth"`: shading and outlines come from a depth image, so meshes (and skeletons with `radius`) occlude each other correctly at every pixel and get a thin dark outline where one branch passes in front of another
+
 ## Version `2.0.0` { data-toc-label="2.0.0" }
 _Date: 09/12/26_
 

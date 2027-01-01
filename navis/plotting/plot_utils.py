@@ -21,6 +21,7 @@ from .. import config, core, utils
 import math
 import random
 
+import matplotlib.colors as mcl
 import numpy as np
 
 from collections.abc import Iterable
@@ -380,17 +381,9 @@ def mesh_faces(
 
     kept = faces[ix]
     if smooth:
-        # bincount rather than `np.add.at`, which is unbuffered and ~3x slower
-        flat = faces.ravel()
-        vn = np.stack(
-            [
-                np.bincount(flat, np.repeat(raw[:, k], 3), len(vertices))
-                for k in range(3)
-            ],
-            axis=1,
-        )
+        vn = vertex_normals(faces, raw, len(vertices))
         del raw
-        out = _normalize(_normalize(vn)[kept].mean(axis=1))
+        out = _normalize(vn[kept].mean(axis=1))
     elif normals:
         # only the survivors need a normal, which is about half the mesh
         v3 = np.asarray(vertices, dtype=np.float64)
@@ -553,6 +546,31 @@ def _normalize(v: np.ndarray) -> np.ndarray:
     """Scale vectors to unit length, leaving zero-length ones alone."""
     length = np.linalg.norm(v, axis=-1, keepdims=True)
     return v / np.where(length == 0, 1, length)
+
+
+def vertex_normals(faces: np.ndarray, cross: np.ndarray, n_vertices: int) -> np.ndarray:
+    """Unit vertex normals from the (unnormalized) cross product of each face.
+
+    The length of the cross product is twice the triangle's area, so simply summing
+    them up weights each face by its area.
+    """
+    # bincount rather than `np.add.at`, which is unbuffered and ~3x slower
+    flat = faces.ravel()
+    vn = [np.bincount(flat, np.repeat(cross[:, k], 3), n_vertices) for k in range(3)]
+    return _normalize(np.stack(vn, axis=1))
+
+
+def background_color(ax):
+    """Colour behind whatever is drawn into `ax`."""
+    fig = ax.get_figure()
+    patches = [fig.patch, fig.figure.patch]  # the same unless in a subfigure
+    if ax.axison and ax.get_frame_on():
+        patches.insert(0, ax.patch)
+    for color in (p.get_facecolor() for p in patches if p.get_visible()):
+        # a fully transparent patch tells us nothing about what will show through
+        if mcl.to_rgba(color)[3] > 0:
+            return color
+    return "w"
 
 
 def fibonacci_sphere(samples: int = 1, randomize: bool = True) -> list:
